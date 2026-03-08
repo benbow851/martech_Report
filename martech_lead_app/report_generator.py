@@ -1349,7 +1349,7 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
       // open all links in new tab
       html = html.replace(/<a\\s+href=/gi, '<a target="_blank" rel="noopener" href=');
     }} else {{
-      html = escHtml(resp).replace(/\n/g, '<br>');
+      html = escHtml(resp).replace(/\\n/g, '<br>');
     }}
     // highlight brand names in rendered HTML (text nodes only — safe for known brand names)
     if (type === 'target') {{
