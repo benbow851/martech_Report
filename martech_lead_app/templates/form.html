@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Visibility Report — NerdOptimize × Martech Thailand</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  /* ── Reset ── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  /* ── Brand Colors ── */
+  :root {
+    --navy:      #1d252d;
+    --navy-2:    #252e38;
+    --navy-3:    #2e3a47;
+    --blue:      #4d62a7;
+    --blue-light:#6478be;
+    --smoky:     #dfe6ef;
+    --eggshell:  #d9d4c8;
+    --red:       #bf415c;
+    --teal:      #44a2a5;
+    --orange:    #f7991a;
+    --white:     #ffffff;
+    --text-dim:  rgba(255,255,255,0.55);
+    --text-mid:  rgba(255,255,255,0.80);
+  }
+
+  body {
+    font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+    background: var(--navy);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── Top nav bar ── */
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 48px;
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+  }
+  .logo-img {
+    height: 28px;
+    width: auto;
+    display: block;
+  }
+  .topbar-badge {
+    background: rgba(77,98,167,0.2);
+    border: 1px solid rgba(77,98,167,0.4);
+    color: var(--blue-light);
+    font-size: 11px; font-weight: 700;
+    padding: 5px 14px; border-radius: 20px;
+    letter-spacing: 0.8px; text-transform: uppercase;
+  }
+
+  /* ── Main layout ── */
+  .main {
+    flex: 1;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 48px 48px 40px;
+    gap: 64px;
+    max-width: 1120px;
+    margin: 0 auto;
+    width: 100%;
+  }
+
+  /* ── Hero ── */
+  .hero { flex: 1; color: var(--white); }
+
+  .hero-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11px; font-weight: 700;
+    color: var(--teal);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+  .hero-eyebrow::before {
+    content: '';
+    width: 24px; height: 2px;
+    background: var(--teal);
+    border-radius: 2px;
+  }
+
+  .hero h1 {
+    font-size: 44px;
+    font-weight: 900;
+    line-height: 1.1;
+    letter-spacing: -1.5px;
+    margin-bottom: 10px;
+    color: var(--white);
+  }
+  .hero h1 .highlight {
+    color: var(--blue-light);
+  }
+
+  .hero-tagline {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--teal);
+    margin-bottom: 20px;
+    letter-spacing: 0.3px;
+  }
+
+  .hero-desc {
+    font-size: 14px;
+    line-height: 1.75;
+    color: var(--text-mid);
+    max-width: 420px;
+    margin-bottom: 32px;
+  }
+
+
+  /* ── Feature pills ── */
+  .feature-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    margin-bottom: 36px;
+  }
+  .feature-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .feature-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .feature-item:nth-child(1) .feature-dot { background: var(--blue-light); }
+  .feature-item:nth-child(2) .feature-dot { background: var(--teal); }
+  .feature-item:nth-child(3) .feature-dot { background: var(--orange); }
+  .feature-item:nth-child(4) .feature-dot { background: var(--red); }
+  .feature-item:nth-child(5) .feature-dot { background: #add099; }
+  .feature-item span {
+    font-size: 13px;
+    color: var(--text-mid);
+    font-weight: 500;
+  }
+  .feature-item strong {
+    color: var(--white);
+    font-weight: 700;
+  }
+
+  /* ── Platform chips ── */
+  .platform-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 36px;
+  }
+  .chip {
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.12);
+    color: var(--text-mid);
+    font-size: 11px; font-weight: 600;
+    padding: 5px 12px; border-radius: 20px;
+    letter-spacing: 0.3px;
+  }
+
+
+  /* ── Powered by ── */
+  .powered {
+    font-size: 11px;
+    color: var(--text-dim);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .powered span {
+    color: rgba(255,255,255,0.5);
+    font-weight: 600;
+  }
+
+  /* ── Divider strip ── */
+  .divider-v {
+    width: 1px;
+    background: linear-gradient(to bottom,
+      transparent, rgba(255,255,255,0.1) 20%,
+      rgba(255,255,255,0.1) 80%, transparent);
+    align-self: stretch;
+    flex-shrink: 0;
+  }
+
+  /* ── Form Card ── */
+  .form-wrap { width: 400px; flex-shrink: 0; }
+
+  .form-card {
+    background: var(--smoky);
+    border-radius: 20px;
+    padding: 36px 32px 32px;
+    box-shadow:
+      0 0 0 1px rgba(255,255,255,0.06),
+      0 24px 64px rgba(0,0,0,0.45);
+  }
+
+  .form-card-header {
+    margin-bottom: 26px;
+  }
+  .form-card-label {
+    font-size: 10px;
+    font-weight: 800;
+    color: var(--blue);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .form-card-title {
+    font-size: 20px;
+    font-weight: 900;
+    color: var(--navy);
+    letter-spacing: -0.5px;
+    line-height: 1.2;
+    margin-bottom: 4px;
+  }
+  .form-card-sub {
+    font-size: 12px;
+    color: #5a6780;
+    line-height: 1.5;
+  }
+
+  /* ── Fields ── */
+  .form-group { margin-bottom: 16px; }
+  .form-group label {
+    display: block;
+    font-size: 12px; font-weight: 700;
+    color: var(--navy);
+    margin-bottom: 6px;
+    letter-spacing: 0.2px;
+  }
+  .form-group label .req { color: var(--red); margin-left: 2px; }
+  .form-group input {
+    width: 100%;
+    padding: 11px 14px;
+    background: var(--white);
+    border: 1.5px solid rgba(29,37,45,0.15);
+    border-radius: 10px;
+    font-size: 13px; color: var(--navy);
+    font-family: inherit; font-weight: 500;
+    transition: border-color .2s, box-shadow .2s;
+    outline: none;
+  }
+  .form-group input::placeholder { color: #9baab8; font-weight: 400; }
+  .form-group input:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px rgba(77,98,167,0.15);
+  }
+  .form-group .hint {
+    font-size: 11px;
+    color: #7a8fa3;
+    margin-top: 4px;
+    line-height: 1.4;
+  }
+
+  /* ── Submit button ── */
+  .btn-submit {
+    width: 100%;
+    padding: 14px;
+    background: var(--navy);
+    color: var(--white);
+    border: none;
+    border-radius: 10px;
+    font-size: 14px; font-weight: 800;
+    cursor: pointer;
+    font-family: inherit;
+    letter-spacing: 0.3px;
+    transition: background .2s, transform .15s, box-shadow .15s;
+    margin-top: 8px;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+  }
+  .btn-submit:hover {
+    background: var(--blue);
+    transform: translateY(-1px);
+    box-shadow: 0 8px 24px rgba(77,98,167,0.35);
+  }
+  .btn-submit:active { transform: translateY(0); }
+  .btn-icon {
+    display: flex;
+    align-items: center;
+    transition: transform .2s;
+  }
+  .btn-submit:hover .btn-icon { transform: translateX(3px); }
+
+  /* ── Errors ── */
+  .errors {
+    background: #fef2f4;
+    border: 1px solid rgba(191,65,92,0.3);
+    border-left: 3px solid var(--red);
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+  }
+  .errors p {
+    font-size: 12px; color: var(--red);
+    margin-bottom: 3px;
+    font-weight: 500;
+  }
+  .errors p:last-child { margin-bottom: 0; }
+
+  /* ── Privacy note ── */
+  .privacy {
+    text-align: center;
+    font-size: 11px;
+    color: #7a8fa3;
+    margin-top: 12px;
+    line-height: 1.5;
+    display: flex; align-items: center; justify-content: center; gap: 5px;
+  }
+
+  /* ── Footer ── */
+  .footer {
+    text-align: center;
+    padding: 20px 48px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+  .footer a { color: var(--blue-light); text-decoration: none; }
+
+  /* ── Responsive ── */
+  @media (max-width: 960px) {
+    .topbar { padding: 16px 24px; }
+    .main { flex-direction: column; gap: 32px; padding: 32px 24px; align-items: center; }
+    .divider-v { display: none; }
+    .form-wrap { width: 100%; max-width: 440px; }
+    .hero h1 { font-size: 32px; }
+    .hero { text-align: center; max-width: 440px; }
+    .hero-eyebrow { justify-content: center; }
+    .feature-item { justify-content: center; }
+    .platform-chips { justify-content: center; }
+    .powered { justify-content: center; }
+    .hero-desc { margin-left: auto; margin-right: auto; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── Top Bar ── -->
+<nav class="topbar">
+  <a class="logo" href="#">
+    <img class="logo-img"
+         src="https://nerdoptimize.com/wp-content/uploads/2024/09/main-logo-negative-2048x967.png"
+         alt="NerdOptimize">
+  </a>
+  <div class="topbar-badge">Martech Thailand 2026</div>
+</nav>
+
+<!-- ── Main Content ── -->
+<div class="main">
+
+  <!-- Hero Left -->
+  <div class="hero">
+    <div class="hero-eyebrow">AI Visibility Intelligence</div>
+    <h1>แบรนด์คุณอยู่<br>ที่ไหนใน <span class="highlight">AI Search</span>?</h1>
+
+
+    <div class="hero-tagline">รับรายงาน AI Visibility ฟรี — ส่งตรงถึงอีเมล</div>
+    <p class="hero-desc">
+      เปรียบเทียบ AI Share of Voice ของแบรนด์คุณกับคู่แข่ง
+      บน 3 แพลตฟอร์มหลัก พร้อม Trend ย้อนหลัง 30 วัน
+      และ AI Prompts ที่เกี่ยวกับ Market ของคุณ
+    </p>
+
+    <div class="feature-grid">
+      <div class="feature-item">
+        <div class="feature-dot"></div>
+        <span><strong>AI Share of Voice</strong> เปรียบเทียบคู่แข่งแบบ Real Data</span>
+      </div>
+      <div class="feature-item">
+        <div class="feature-dot"></div>
+        <span>ครอบคลุม <strong>3 AI Platforms</strong> — Google AI Overviews, ChatGPT, Gemini</span>
+      </div>
+      <div class="feature-item">
+        <div class="feature-dot"></div>
+        <span><strong>Trend 30 วัน</strong> AI Mentions ย้อนหลังรายวัน</span>
+      </div>
+      <div class="feature-item">
+        <div class="feature-dot"></div>
+        <span><strong>Top Cited Domains</strong> ที่ AI อ้างอิงถึงแบรนด์คุณ</span>
+      </div>
+      <div class="feature-item">
+        <div class="feature-dot"></div>
+        <span><strong>AI Prompts</strong> ที่เกี่ยวข้องกับ Market ของคุณโดยตรง</span>
+      </div>
+    </div>
+
+    <div class="platform-chips">
+      <span class="chip">Google AI Overviews</span>
+      <span class="chip">ChatGPT</span>
+      <span class="chip">Gemini</span>
+    </div>
+
+    <div class="powered">
+      Powered by
+      <span>Ahrefs Brand Radar API</span>
+      &nbsp;·&nbsp;
+      <span>NerdOptimize</span>
+    </div>
+  </div>
+
+  <div class="divider-v"></div>
+
+  <!-- Form Right -->
+  <div class="form-wrap">
+    <div class="form-card">
+      <div class="form-card-header">
+        <div class="form-card-label">Free Report</div>
+        <div class="form-card-title">AI Visibility<br>Report</div>
+        <div class="form-card-sub">
+          กรอกข้อมูลแบรนด์ของคุณ — รับ report เปรียบเทียบส่งถึงอีเมล ภายใน 2–3 นาที
+        </div>
+      </div>
+
+      {% if errors %}
+      <div class="errors">
+        {% for e in errors %}<p>{{ e }}</p>{% endfor %}
+      </div>
+      {% endif %}
+
+      <form action="/submit" method="POST">
+
+        <div class="form-group">
+          <label>Brand Name <span class="req">*</span></label>
+          <input type="text" name="brand"
+                 placeholder="เช่น KTC, TrueMove, AIS"
+                 value="{{ brand or '' }}" required>
+        </div>
+
+        <div class="form-group">
+          <label>Competitors <span class="req">*</span></label>
+          <input type="text" name="competitors"
+                 placeholder="เช่น scb,krungsri,ttb"
+                 value="{{ competitors or '' }}" required>
+          <div class="hint">สูงสุด 3 แบรนด์ คั่นด้วย , (comma)</div>
+        </div>
+
+        <div class="form-group">
+          <label>Market / Niche <span class="req">*</span></label>
+          <input type="text" name="market"
+                 placeholder="เช่น credit card, life insurance, property"
+                 value="{{ market or '' }}" required>
+          <div class="hint">ใช้กรอง AI Prompts ให้ตรงกับธุรกิจของคุณ</div>
+        </div>
+
+        <div class="form-group">
+          <label>Email <span class="req">*</span></label>
+          <input type="email" name="email"
+                 placeholder="รับ Report ที่อีเมลนี้"
+                 value="{{ email or '' }}" required>
+        </div>
+
+        <div class="form-group">
+          <label>Company Name</label>
+          <input type="text" name="company"
+                 placeholder="ชื่อบริษัท (optional)"
+                 value="{{ company or '' }}">
+        </div>
+
+        <button type="submit" class="btn-submit">
+          รับ Report ฟรีทันที
+          <span class="btn-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14M13 6l6 6-6 6"/>
+            </svg>
+          </span>
+        </button>
+
+        <div class="privacy">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+          ข้อมูลของคุณจะถูกเก็บเป็นความลับ
+        </div>
+
+      </form>
+    </div>
+  </div>
+
+</div>
+
+<!-- ── Footer ── -->
+<footer class="footer">
+  © 2026 <a href="https://nerdoptimize.com">NerdOptimize</a>
+  &nbsp;·&nbsp; Powered by Ahrefs Brand Radar API
+  &nbsp;·&nbsp; Martech Thailand 2026
+</footer>
+
+</body>
+</html>

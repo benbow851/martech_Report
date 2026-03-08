@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>รับ Report สำเร็จ — NerdOptimize</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin:0; padding:0; }
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%);
+    min-height: 100vh; display: flex;
+    align-items: center; justify-content: center; padding: 20px;
+  }
+  .card {
+    background: #fff; border-radius: 20px; padding: 48px 40px;
+    text-align: center; max-width: 520px; width: 100%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  }
+  .success-icon {
+    width: 80px; height: 80px; background: #f0fff4;
+    border-radius: 50%; display: flex; align-items: center;
+    justify-content: center; font-size: 36px; margin: 0 auto 24px;
+  }
+  h1 { font-size: 24px; font-weight: 800; color: #0f172a; margin-bottom: 12px; }
+  p { font-size: 15px; color: #718096; line-height: 1.7; margin-bottom: 16px; }
+  .email-highlight {
+    display: inline-block; background: #f0fff4;
+    border: 1.5px solid #9ae6b4; color: #276749;
+    padding: 6px 16px; border-radius: 20px;
+    font-weight: 700; font-size: 14px; margin: 4px 0 16px;
+  }
+  .steps {
+    background: #f8fafc; border-radius: 12px; padding: 20px 24px;
+    text-align: left; margin: 20px 0;
+  }
+  .step {
+    display: flex; gap: 12px; align-items: flex-start;
+    font-size: 14px; color: #4a5568; margin-bottom: 14px;
+  }
+  .step:last-child { margin-bottom: 0; }
+  .step-num {
+    width: 26px; height: 26px; border-radius: 50%;
+    background: #E63946; color: #fff; font-size: 12px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .btn-check {
+    display: inline-block; background: #0f172a; color: #fff;
+    padding: 12px 28px; border-radius: 10px; font-weight: 700;
+    font-size: 14px; text-decoration: none; margin-top: 8px;
+    transition: background .2s;
+  }
+  .btn-check:hover { background: #1e3a5f; }
+  .report-url {
+    background: #f0f4f8; border-radius: 8px; padding: 10px 14px;
+    font-size: 11px; color: #718096; word-break: break-all;
+    border: 1px solid #e2e8f0; margin: 14px 0; text-align: left;
+  }
+  .footer { margin-top: 24px; font-size: 12px; color: #a0aec0; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="success-icon">🎉</div>
+  <h1>ส่งข้อมูลสำเร็จแล้ว!</h1>
+  <p>เรากำลังสร้าง <b>AI Visibility Report</b> สำหรับ <b>{{ brand }}</b><br>
+    และจะส่งไปที่อีเมลของคุณเมื่อพร้อม</p>
+  <div class="email-highlight">📧 {{ email }}</div>
+
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">1</div>
+      <div>ระบบกำลังดึงข้อมูลจาก Ahrefs Brand Radar API <br>
+        <span style="font-size:12px;color:#a0aec0">AI Overviews, ChatGPT, Gemini, Perplexity, Copilot</span>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div>สร้าง Report เปรียบเทียบกับคู่แข่ง (ใช้เวลา 1-3 นาที)</div>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div>ส่ง Report ไปที่อีเมลของคุณพร้อม Link เฉพาะของคุณ</div>
+    </div>
+  </div>
+
+  <p style="font-size:13px;">หรือตรวจสอบสถานะ Report ได้ที่ Link นี้:</p>
+  <div class="report-url">{{ base_url }}/report/{{ lead_id }}</div>
+
+  <a href="{{ base_url }}/report/{{ lead_id }}" class="btn-check">
+    🔍 ตรวจสอบสถานะ Report
+  </a>
+
+  <div class="footer">
+    NerdOptimize &nbsp;·&nbsp; nerdoptimize.com<br>
+    Powered by Ahrefs Brand Radar API
+  </div>
+</div>
+</body>
+</html>

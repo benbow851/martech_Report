@@ -1,0 +1,51 @@
+# ============================================================
+# .gitignore — Martech Brand Radar
+# ============================================================
+
+# Secrets & Config
+config.py
+*.env
+.env
+
+# Database
+*.db
+leads.db
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyc
+*.pyo
+.Python
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Virtual Environments
+venv/
+env/
+.venv/
+ENV/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs
+*.log
+logs/
+
+# Exports (generated files)
+exported_reports/
+
+# Vercel
+.vercel/

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>กำลังสร้าง Report — NerdOptimize</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin:0; padding:0; }
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%);
+    min-height: 100vh; display: flex;
+    align-items: center; justify-content: center; padding: 20px;
+  }
+  .card {
+    background: #fff; border-radius: 20px; padding: 48px 40px;
+    text-align: center; max-width: 460px; width: 100%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  }
+  /* Spinner */
+  .spinner {
+    width: 64px; height: 64px; margin: 0 auto 24px;
+    border: 5px solid #f0f4f8;
+    border-top-color: #E63946;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  h1 { font-size: 22px; font-weight: 800; color: #0f172a; margin-bottom: 10px; }
+  p  { font-size: 14px; color: #718096; line-height: 1.6; margin-bottom: 16px; }
+
+  .progress-wrap {
+    background: #f0f4f8; border-radius: 100px; height: 8px;
+    overflow: hidden; margin: 20px 0;
+  }
+  .progress-bar {
+    height: 100%; background: linear-gradient(90deg, #E63946, #c0392b);
+    border-radius: 100px;
+    animation: progress 3s ease-in-out infinite alternate;
+  }
+  @keyframes progress {
+    from { width: 10%; }
+    to   { width: 90%; }
+  }
+
+  .steps { text-align: left; margin: 18px 0; }
+  .step-item {
+    display: flex; gap: 10px; align-items: center;
+    font-size: 13px; color: #718096; margin-bottom: 10px;
+  }
+  .step-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: #cbd5e0; flex-shrink: 0;
+  }
+  .step-dot.active { background: #E63946; animation: pulse 1s infinite; }
+  .step-dot.done   { background: #48bb78; }
+  @keyframes pulse {
+    0%, 100% { opacity:1; transform: scale(1); }
+    50% { opacity:.5; transform: scale(1.2); }
+  }
+
+  .status-text { font-size: 12px; color: #a0aec0; margin-top: 16px; }
+  .footer { margin-top: 24px; font-size: 11px; color: #a0aec0; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="spinner"></div>
+  <h1>กำลังสร้าง AI Visibility Report</h1>
+  <p>ระบบกำลังดึงข้อมูลจาก Ahrefs Brand Radar<br>
+    กรุณารอสักครู่ (ประมาณ 1-3 นาที)</p>
+
+  <div class="progress-wrap">
+    <div class="progress-bar"></div>
+  </div>
+
+  <div class="steps">
+    <div class="step-item">
+      <div class="step-dot active" id="dot1"></div>
+      <span id="step1">ดึงข้อมูล AI Overviews & AI Mode</span>
+    </div>
+    <div class="step-item">
+      <div class="step-dot" id="dot2"></div>
+      <span id="step2">ดึงข้อมูล ChatGPT & Gemini</span>
+    </div>
+    <div class="step-item">
+      <div class="step-dot" id="dot3"></div>
+      <span id="step3">วิเคราะห์ Share of Voice & Cited Domains</span>
+    </div>
+    <div class="step-item">
+      <div class="step-dot" id="dot4"></div>
+      <span id="step4">สร้าง Report HTML</span>
+    </div>
+    <div class="step-item">
+      <div class="step-dot" id="dot5"></div>
+      <span id="step5">ส่ง Email</span>
+    </div>
+  </div>
+
+  <div class="status-text" id="statusText">กำลังเริ่มต้น...</div>
+
+  <div class="footer">
+    NerdOptimize · Powered by Ahrefs Brand Radar API
+  </div>
+</div>
+
+<script>
+const leadId = "{{ lead_id }}";
+const dots  = ['dot1','dot2','dot3','dot4','dot5'];
+let step = 0;
+
+// Animate step dots
+const stepInterval = setInterval(() => {
+  if (step < dots.length) {
+    if (step > 0) {
+      document.getElementById(dots[step-1]).className = 'step-dot done';
+    }
+    document.getElementById(dots[step]).className = 'step-dot active';
+    step++;
+  }
+}, 15000); // advance every 15s (fake UX)
+
+// Poll for real status every 5s
+const pollInterval = setInterval(async () => {
+  try {
+    const res  = await fetch(`/status/${leadId}`);
+    const data = await res.json();
+    document.getElementById('statusText').textContent =
+      'สถานะ: ' + (data.status === 'processing' ? 'กำลังประมวลผล...' :
+                   data.status === 'complete'   ? 'Report พร้อมแล้ว! กำลังโหลด...' :
+                   data.status === 'failed'     ? 'เกิดข้อผิดพลาด' : data.status);
+
+    if (data.status === 'complete') {
+      clearInterval(pollInterval);
+      clearInterval(stepInterval);
+      setTimeout(() => { window.location.reload(); }, 800);
+    }
+    if (data.status === 'failed') {
+      clearInterval(pollInterval);
+      clearInterval(stepInterval);
+    }
+  } catch(e) {
+    console.error('Poll error:', e);
+  }
+}, 5000);
+</script>
+</body>
+</html>

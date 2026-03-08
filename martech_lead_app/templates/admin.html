@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin — Leads Dashboard</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin:0; padding:0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #f5f7fa; color:#1a202c; }
+  .header {
+    background: linear-gradient(135deg, #0f172a, #1e3a5f);
+    color: #fff; padding: 20px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .header h1 { font-size: 18px; font-weight: 800; }
+  .header p  { font-size: 12px; opacity: .6; }
+  .container { max-width: 1200px; margin: 0 auto; padding: 24px; }
+  .stats {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px;
+  }
+  .stat {
+    background: #fff; border-radius: 12px; padding: 18px 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  }
+  .stat-label { font-size: 11px; font-weight: 700; color: #718096;
+    text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+  .stat-value { font-size: 28px; font-weight: 800; }
+  table { width: 100%; border-collapse: collapse; background: #fff;
+    border-radius: 12px; overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+  th { background: #f8fafc; padding: 12px 16px; text-align: left;
+    font-size: 11px; font-weight: 700; color: #718096;
+    text-transform: uppercase; letter-spacing: .5px;
+    border-bottom: 2px solid #e2e8f0; }
+  td { padding: 12px 16px; border-bottom: 1px solid #f0f4f8; font-size: 13px; }
+  tr:last-child td { border-bottom: none; }
+  .badge {
+    padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700;
+  }
+  .badge.complete   { background: #f0fff4; color: #276749; }
+  .badge.processing { background: #ebf8ff; color: #2b6cb0; }
+  .badge.pending    { background: #fffaf0; color: #c05621; }
+  .badge.failed     { background: #fff5f5; color: #c53030; }
+  .btn-view {
+    display: inline-block; background: #0f172a; color: #fff;
+    padding: 4px 12px; border-radius: 6px; font-size: 11px; font-weight: 700;
+    text-decoration: none;
+  }
+  .empty { padding: 40px; text-align: center; color: #a0aec0; }
+</style>
+</head>
+<body>
+<div class="header">
+  <div>
+    <h1>🎯 Leads Dashboard</h1>
+    <p>NerdOptimize — AI Visibility Lead Capture</p>
+  </div>
+  <a href="/" style="color:#fff;font-size:13px;opacity:.7;">+ New Lead</a>
+</div>
+
+<div class="container">
+  <!-- Stats -->
+  {% set total     = leads | length %}
+  {% set complete  = leads | selectattr('status', 'equalto', 'complete')   | list | length %}
+  {% set pending   = leads | selectattr('status', 'equalto', 'pending')    | list | length %}
+  {% set processing= leads | selectattr('status', 'equalto', 'processing') | list | length %}
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-label">Total Leads</div>
+      <div class="stat-value">{{ total }}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Complete</div>
+      <div class="stat-value" style="color:#276749">{{ complete }}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Processing</div>
+      <div class="stat-value" style="color:#2b6cb0">{{ processing }}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Pending</div>
+      <div class="stat-value" style="color:#c05621">{{ pending }}</div>
+    </div>
+  </div>
+
+  <!-- Table -->
+  {% if leads %}
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Brand</th>
+        <th>Market</th>
+        <th>Email</th>
+        <th>Company</th>
+        <th>Date</th>
+        <th>Status</th>
+        <th>Report</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for lead in leads %}
+      <tr>
+        <td style="color:#a0aec0">{{ loop.index }}</td>
+        <td><b>{{ lead.brand }}</b></td>
+        <td>{{ lead.market }}</td>
+        <td>{{ lead.email }}</td>
+        <td>{{ lead.company or '-' }}</td>
+        <td style="color:#718096;font-size:12px">{{ lead.created_at[:16] | replace('T',' ') }}</td>
+        <td><span class="badge {{ lead.status }}">{{ lead.status }}</span></td>
+        <td>
+          {% if lead.status == 'complete' %}
+          <a href="/report/{{ lead.id }}" class="btn-view" target="_blank">View</a>
+          {% else %}
+          <span style="color:#a0aec0;font-size:12px">—</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty">ยังไม่มี Lead ที่ส่งเข้ามา</div>
+  {% endif %}
+</div>
+</body>
+</html>

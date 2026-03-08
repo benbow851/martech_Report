@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>เกิดข้อผิดพลาด — NerdOptimize</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin:0; padding:0; }
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%);
+    min-height: 100vh; display: flex;
+    align-items: center; justify-content: center; padding: 20px;
+  }
+  .card {
+    background: #fff; border-radius: 20px; padding: 48px 40px;
+    text-align: center; max-width: 440px; width: 100%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  }
+  .icon { font-size: 52px; margin-bottom: 20px; }
+  h1 { font-size: 22px; font-weight: 800; color: #0f172a; margin-bottom: 10px; }
+  p  { font-size: 14px; color: #718096; line-height: 1.6; margin-bottom: 20px; }
+  .btn {
+    display: inline-block; background: #E63946; color: #fff;
+    padding: 12px 28px; border-radius: 10px; font-weight: 700;
+    font-size: 14px; text-decoration: none;
+  }
+  .contact { margin-top: 16px; font-size: 12px; color: #a0aec0; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="icon">😕</div>
+  <h1>เกิดข้อผิดพลาด</h1>
+  <p>{{ msg or 'ไม่พบ Report หรือเกิดข้อผิดพลาดในการสร้าง Report กรุณาลองใหม่อีกครั้ง' }}</p>
+  <a href="/" class="btn">↩ กลับหน้าหลัก</a>
+  <div class="contact">
+    หากยังมีปัญหา ติดต่อ hello@nerdoptimize.com
+  </div>
+</div>
+</body>
+</html>

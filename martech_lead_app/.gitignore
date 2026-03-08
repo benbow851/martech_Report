@@ -1,0 +1,43 @@
+# ============================================================
+# .gitignore — ไฟล์ที่ไม่ต้อง push ขึ้น GitHub
+# ============================================================
+
+# --- Secrets (ห้าม push เด็ดขาด) ---
+config.py
+
+# --- Database (ข้อมูล leads จริง) ---
+leads.db
+*.db
+*.sqlite3
+
+# --- Python cache ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyc
+*.pyo
+
+# --- Virtual environment ---
+venv/
+.venv/
+env/
+.env/
+
+# --- OS files ---
+.DS_Store
+Thumbs.db
+
+# --- IDE ---
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# --- Logs ---
+*.log
+logs/
+
+# --- Distribution / build ---
+dist/
+build/
+*.egg-info/
