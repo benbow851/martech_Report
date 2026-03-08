@@ -205,10 +205,14 @@ def admin():
 
 
 # ──────────────────────────────────────────────────────────
+# Init DB on module load (runs on both direct run AND Vercel import)
+# ──────────────────────────────────────────────────────────
+init_db()
+
+# ──────────────────────────────────────────────────────────
 # Entry Point
 # ──────────────────────────────────────────────────────────
 if __name__ == "__main__":
-    init_db()
     print("=" * 50)
     print("  NerdOptimize — AI Visibility Lead App")
     print(f"  Running at: {BASE_URL}")
