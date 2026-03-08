@@ -91,12 +91,25 @@ def get_mentions_history(brand, market, data_source="google_ai_overviews", days=
         result = _fetch(date_from2, yesterday)
 
     if result and "metrics" in result:
-        return result["metrics"]
-    if result and "results" in result:
-        return result["results"]
-    if isinstance(result, list):
-        return result
-    return []
+        rows = result["metrics"]
+    elif result and "results" in result:
+        rows = result["results"]
+    elif result and "history" in result:
+        rows = result["history"]
+    elif result and "data" in result:
+        rows = result["data"]
+    elif isinstance(result, list):
+        rows = result
+    else:
+        return []
+    # Normalize: API may return "total" or "mentions"
+    out = []
+    for r in (rows or []):
+        m = r.get("mentions") if "mentions" in r else r.get("total", 0)
+        d = r.get("date") or r.get("timestamp", "")
+        if d:
+            out.append({"date": d[:10] if len(str(d)) >= 10 else str(d), "mentions": m or 0})
+    return out
 
 
 # ──────────────────────────────────────────────────────────
@@ -277,7 +290,7 @@ def get_ai_responses_target(brand, market, data_source="google_ai_overviews", li
         "country":     REPORT_COUNTRY,
         "data_source": data_source,
         "market":      market,
-        "select":      "question,response,volume",
+        "select":      "question,response,volume,links",
         "limit":       limit,
         "order_by":    "volume",
     }
@@ -307,7 +320,7 @@ def get_ai_responses_competitors(competitors, market, data_source="google_ai_ove
         "country":     REPORT_COUNTRY,
         "data_source": data_source,
         "market":      market,
-        "select":      "question,response,volume",
+        "select":      "question,response,volume,links",
         "limit":       limit,
         "order_by":    "volume",
     }

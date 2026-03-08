@@ -326,6 +326,49 @@ def _highlight_brands(text, brands, css_class="brand-mention"):
     return result
 
 
+def _render_citations(links):
+    """Render a links list (from Ahrefs ai-responses) as favicon icon badges.
+    Each link can be a URL string or a dict with a 'url' key.
+    Shows up to 6 favicons; deduplicates by domain."""
+    if not links:
+        return '<span style="color:#a0aec0;font-size:11px">—</span>'
+    # If stored as JSON string, parse it
+    if isinstance(links, str):
+        try:
+            links = json.loads(links)
+        except Exception:
+            return '<span style="color:#a0aec0;font-size:11px">—</span>'
+    if not isinstance(links, list):
+        return '<span style="color:#a0aec0;font-size:11px">—</span>'
+
+    items = []
+    seen = set()
+    for link in links[:8]:
+        url = link.get("url", "") if isinstance(link, dict) else str(link)
+        if not url:
+            continue
+        if not url.startswith(("http://", "https://")):
+            url = "https://" + url
+        try:
+            domain = urlparse(url).netloc.lstrip("www.")
+        except Exception:
+            domain = url
+        if not domain or domain in seen:
+            continue
+        seen.add(domain)
+        safe_url    = _html_escape(url)
+        safe_domain = _html_escape(domain)
+        items.append(
+            f'<a href="{safe_url}" target="_blank" rel="noopener" title="{safe_domain}" '
+            f'style="display:inline-block;margin-right:3px;vertical-align:middle">'
+            f'<img src="https://www.google.com/s2/favicons?domain={safe_domain}&sz=16" '
+            f'width="16" height="16" style="border-radius:3px;vertical-align:middle" '
+            f'onerror="this.style.display=\'none\'">'
+            f'</a>'
+        )
+    return "".join(items) if items else '<span style="color:#a0aec0;font-size:11px">—</span>'
+
+
 # ─── Master report HTML generator ─────────────────────────
 def generate_report_html(brand, competitors_str, market, company, data, lead_id=""):
     competitors_list = [c.strip() for c in competitors_str.split(",") if c.strip()]
@@ -508,6 +551,7 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
             q_esc      = _html_escape(q, quote=True)
             resp_esc   = _html_escape(resp, quote=True)
             view_btn   = _view_btn if resp else ""
+            cites      = _render_citations(row.get("links"))
 
             rows_html += (
                 f'<tr class="prompt-row"'
@@ -520,6 +564,7 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
                 f'<td><span class="type-badge you-badge">\U0001f3af You</span></td>'
                 f'<td class="question-cell">{q}</td>'
                 f'<td class="resp-cell">{resp_hl}{view_btn}</td>'
+                f'<td class="cites-cell">{cites}</td>'
                 f'<td class="num-cell">{v}</td>'
                 f'</tr>'
             )
@@ -534,6 +579,7 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
             q_esc      = _html_escape(q, quote=True)
             resp_esc   = _html_escape(resp, quote=True)
             view_btn   = _view_btn if resp else ""
+            cites      = _render_citations(row.get("links"))
 
             rows_html += (
                 f'<tr class="prompt-row"'
@@ -546,13 +592,14 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
                 f'<td><span class="type-badge comp-badge">\U0001f3c1 Competitor</span></td>'
                 f'<td class="question-cell">{q}</td>'
                 f'<td class="resp-cell">{resp_hl}{view_btn}</td>'
+                f'<td class="cites-cell">{cites}</td>'
                 f'<td class="num-cell">{v}</td>'
                 f'</tr>'
             )
             counter += 1
 
         if not rows_html:
-            rows_html = '<tr><td colspan="5" class="empty-cell">No AI response data available for this platform</td></tr>'
+            rows_html = '<tr><td colspan="6" class="empty-cell">No AI response data available for this platform</td></tr>'
         resp_html_by_src[src] = rows_html
 
     # ── Build all_brands SOV list for sidebar ─────────────
@@ -604,7 +651,7 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
 
     resp_panels_html = ""
     for i, src in enumerate(PLATFORM_ORDER):
-        rows_html = resp_html_by_src.get(src, '<tr><td colspan="5" class="empty-cell">No data available</td></tr>')
+        rows_html = resp_html_by_src.get(src, '<tr><td colspan="6" class="empty-cell">No data available</td></tr>')
         hidden = ' style="display:none"' if i > 0 else ''
         resp_panels_html += (
             f'<div class="src-panel" data-src="{src}"{hidden}>'
@@ -613,6 +660,7 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
             f'<th style="width:110px">Type</th>'
             f'<th style="width:200px">Prompt / Question</th>'
             f'<th>AI Response (excerpt)</th>'
+            f'<th style="width:130px">Citations</th>'
             f'<th style="text-align:right;width:80px">Volume</th>'
             f'</tr></thead><tbody>{rows_html}</tbody></table>'
             f'</div>'
@@ -753,6 +801,11 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
     max-width:480px; word-break:break-word; }}
   .no-resp {{ color:#cbd5e0; font-style:italic; }}
   .prompts-table .data-table td {{ vertical-align:top; padding:12px; }}
+
+  /* ── Citations Cell ── */
+  .cites-cell {{ width:130px; white-space:nowrap; vertical-align:middle; }}
+  .cites-cell a {{ opacity:0.85; transition:opacity .15s; }}
+  .cites-cell a:hover {{ opacity:1; }}
 
   /* ── View More Button ── */
   .view-more-btn {{
