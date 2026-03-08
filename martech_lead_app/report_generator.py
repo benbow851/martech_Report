@@ -1322,7 +1322,7 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
       marked.setOptions({{ gfm: true, breaks: true }});
       html = marked.parse(resp);
       // open all links in new tab
-      html = html.replace(/<a\s+href=/gi, '<a target="_blank" rel="noopener" href=');
+      html = html.replace(/<a\\s+href=/gi, '<a target="_blank" rel="noopener" href=');
     }} else {{
       html = escHtml(resp).replace(/\n/g, '<br>');
     }}

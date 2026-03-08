@@ -21,7 +21,12 @@ from email_sender import send_report_email
 app = Flask(__name__)
 app.secret_key = SECRET_KEY
 
-DATABASE = os.environ.get("LEADS_DB", os.path.join(os.path.dirname(os.path.abspath(__file__)), "leads.db"))
+# Vercel serverless filesystem is read-only except /tmp
+# os.environ VERCEL=1 is set automatically by Vercel
+if os.environ.get("VERCEL"):
+    DATABASE = "/tmp/leads.db"
+else:
+    DATABASE = os.environ.get("LEADS_DB", os.path.join(os.path.dirname(os.path.abspath(__file__)), "leads.db"))
 
 
 # ──────────────────────────────────────────────────────────
