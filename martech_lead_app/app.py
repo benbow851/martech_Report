@@ -102,23 +102,33 @@ def index():
 
 @app.route("/submit", methods=["POST"])
 def submit():
-    brand       = request.form.get("brand", "").strip()
-    competitors = request.form.get("competitors", "").strip()
-    market      = request.form.get("market", "").strip()
-    email       = request.form.get("email", "").strip()
-    company     = request.form.get("company", "").strip()
+    brand        = request.form.get("brand", "").strip()
+    competitor_1 = request.form.get("competitor_1", "").strip()
+    competitor_2 = request.form.get("competitor_2", "").strip()
+    competitor_3 = request.form.get("competitor_3", "").strip()
+    market       = request.form.get("market", "").strip()
+    email        = request.form.get("email", "").strip()
+    company      = request.form.get("company", "").strip()
+
+    # Merge competitors — กรอง empty แล้ว join ด้วย comma
+    competitors = ",".join(
+        c for c in [competitor_1, competitor_2, competitor_3] if c
+    )
 
     # Validation
     errors = []
     if not brand:       errors.append("กรุณากรอกชื่อแบรนด์")
-    if not competitors: errors.append("กรุณากรอกรายชื่อคู่แข่ง")
+    if not competitors: errors.append("กรุณากรอกคู่แข่งอย่างน้อย 1 แบรนด์")
     if not market:      errors.append("กรุณากรอก Market / Niche")
     if not email:       errors.append("กรุณากรอกอีเมล")
     elif "@" not in email: errors.append("รูปแบบอีเมลไม่ถูกต้อง")
 
     if errors:
         return render_template("form.html", errors=errors,
-                               brand=brand, competitors=competitors,
+                               brand=brand,
+                               competitor_1=competitor_1,
+                               competitor_2=competitor_2,
+                               competitor_3=competitor_3,
                                market=market, email=email, company=company)
 
     # Create lead

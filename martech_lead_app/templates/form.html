@@ -267,6 +267,14 @@
     margin-top: 4px;
     line-height: 1.4;
   }
+  .competitor-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .competitor-fields input {
+    margin-bottom: 0 !important;
+  }
 
   /* ── Submit button ── */
   .btn-submit {
@@ -444,10 +452,18 @@
 
         <div class="form-group">
           <label>Competitors <span class="req">*</span></label>
-          <input type="text" name="competitors"
-                 placeholder="เช่น scb,krungsri,ttb"
-                 value="{{ competitors or '' }}" required>
-          <div class="hint">สูงสุด 3 แบรนด์ คั่นด้วย , (comma)</div>
+          <div class="competitor-fields">
+            <input type="text" name="competitor_1"
+                   placeholder="แบรนด์คู่แข่งที่ 1 (จำเป็น)"
+                   value="{{ competitor_1 or '' }}" required>
+            <input type="text" name="competitor_2"
+                   placeholder="แบรนด์คู่แข่งที่ 2 (ถ้ามี)"
+                   value="{{ competitor_2 or '' }}">
+            <input type="text" name="competitor_3"
+                   placeholder="แบรนด์คู่แข่งที่ 3 (ถ้ามี)"
+                   value="{{ competitor_3 or '' }}">
+          </div>
+          <div class="hint">ใส่อย่างน้อย 1 แบรนด์ สูงสุด 3 แบรนด์</div>
         </div>
 
         <div class="form-group">
