@@ -2,7 +2,14 @@
 # app.py — Flask Application หลัก
 # ============================================================
 
+import sys
 import os
+
+# Ensure this directory is in sys.path so sibling modules
+# (config, ahrefs_api, etc.) are importable regardless of
+# the working directory Render/Vercel starts the process from.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
 import sqlite3
 import threading
 import uuid

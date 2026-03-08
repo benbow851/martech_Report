@@ -3,7 +3,8 @@
 # ============================================================
 
 # --- Secrets (ห้าม push เด็ดขาด) ---
-config.py
+# config.py is now committed (reads from env vars) — do NOT gitignore it
+.env
 
 # --- Database (ข้อมูล leads จริง) ---
 leads.db

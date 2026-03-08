@@ -3,7 +3,7 @@
 # ============================================================
 
 # Secrets & Config
-config.py
+# config.py is now committed (reads from env vars) — do NOT ignore
 *.env
 .env
 
