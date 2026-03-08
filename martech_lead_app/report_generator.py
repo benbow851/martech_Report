@@ -426,6 +426,9 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
         rows_html = ""
         for i, row in enumerate(rows[:10], 1):
             url    = row.get("url", "-")
+            # Ensure URL has a protocol so browsers don't treat it as a relative path
+            if url and url != "-" and not url.startswith(("http://", "https://")):
+                url = "https://" + url
             cited  = _fmt_num(row.get("responses", 0))
             volume = _fmt_num(row.get("volume", 0))
             # Extract domain for favicon + short display
@@ -498,7 +501,7 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
 
         for row in target_rows:
             q    = row.get("question", "-")
-            resp = row.get("response", "") or ""
+            resp = row.get("response") or row.get("ai_response") or row.get("answer") or ""
             resp_short = resp[:280] + ("\u2026" if len(resp) > 280 else "")
             resp_hl    = _highlight_brands(resp_short, [brand], "brand-mention-target") or _no_resp_html
             v          = _fmt_num(row.get("volume", 0))
@@ -524,7 +527,7 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
 
         for row in comp_rows_deduped:
             q    = row.get("question", "-")
-            resp = row.get("response", "") or ""
+            resp = row.get("response") or row.get("ai_response") or row.get("answer") or ""
             resp_short = resp[:280] + ("\u2026" if len(resp) > 280 else "")
             resp_hl    = _highlight_brands(resp_short, competitors_list, "brand-mention-comp") or _no_resp_html
             v          = _fmt_num(row.get("volume", 0))
@@ -756,6 +759,7 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
     display:inline-block; font-size:11px; font-weight:600;
     color:var(--blue); cursor:pointer; margin-left:6px;
     white-space:nowrap; opacity:.8; vertical-align:middle;
+    pointer-events:auto;
   }}
   .view-more-btn:hover {{ opacity:1; text-decoration:underline; }}
 
@@ -1252,20 +1256,19 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
     }};
   }}
 
-  if (chartEl) {{
-    chart = new ApexCharts(chartEl, buildChartOptions('google_ai_overviews'));
-    chart.render();
-  }}
-
+  /* ── Platform Tab Switching ─────────────────────────────── */
   function updateChart(src) {{
-    if (!chart) return;
-    chart.updateOptions(buildChartOptions(src), true, true);
     const titleEl = document.getElementById('trendTitle');
     if (titleEl) titleEl.textContent =
       'AI Mentions Trend \u2014 ' + (platformLabels[src] || src) + ' (30 days)';
+    if (!chart) return;
+    try {{
+      chart.updateOptions(buildChartOptions(src), true, true);
+    }} catch (e) {{
+      console.warn('[Chart] updateOptions failed:', e);
+    }}
   }}
 
-  /* ── Platform Tab Switching ─────────────────────────────── */
   function switchPlatform(src) {{
     document.querySelectorAll('.ptab').forEach(btn =>
       btn.classList.toggle('active', btn.dataset.src === src));
@@ -1275,7 +1278,29 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
   }}
   document.querySelectorAll('.ptab').forEach(btn =>
     btn.addEventListener('click', () => switchPlatform(btn.dataset.src)));
-  switchPlatform('google_ai_overviews');
+
+  /* Init tab/panel state first (synchronous), then render chart.
+     Calling switchPlatform() before render() completes would trigger
+     updateOptions() mid-render and leave the chart blank. */
+  document.querySelectorAll('.ptab').forEach(btn =>
+    btn.classList.toggle('active', btn.dataset.src === 'google_ai_overviews'));
+  document.querySelectorAll('.src-panel').forEach(panel =>
+    panel.style.display = panel.dataset.src === 'google_ai_overviews' ? '' : 'none');
+
+  if (chartEl && typeof ApexCharts !== 'undefined') {{
+    try {{
+      chart = new ApexCharts(chartEl, buildChartOptions('google_ai_overviews'));
+      chart.render().then(function() {{
+        // Chart ready — tab clicks will now update correctly
+      }}).catch(function(err) {{
+        console.warn('[Chart] Render failed:', err);
+        chartEl.innerHTML = '<p style="padding:40px;text-align:center;color:#a0aec0;font-size:13px;">No trend data available. Check API response.</p>';
+      }});
+    }} catch (e) {{
+      console.warn('[Chart] ApexCharts init failed:', e);
+      chartEl.innerHTML = '<p style="padding:40px;text-align:center;color:#a0aec0;font-size:13px;">Chart failed to load. Check console.</p>';
+    }}
+  }}
 
   /* ── Modal ──────────────────────────────────────────────── */
   const modal      = document.getElementById('responseModal');
@@ -1291,7 +1316,7 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
     let r = text;
     brands.forEach(function(b) {{
       if (!b || b.trim().length < 2) return;
-      const esc = b.replace(/[.*+?^${{}}()|[\]\\\\]/g, '\\\\$&');
+      const esc = b.replace(/[.*+?^${{}}()|[\\]\\\\]/g, '\\\\$&');
       const re  = new RegExp(esc, 'gi');
       r = r.replace(re, m => '<mark class="' + cls + '">' + m + '</mark>');
     }});
@@ -1348,8 +1373,13 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
   if (modal) modal.addEventListener('click', e => {{ if (e.target === modal) closeModal(); }});
   document.addEventListener('keydown', e => {{ if (e.key === 'Escape') closeModal(); }});
 
-  document.querySelectorAll('.prompt-row').forEach(row =>
-    row.addEventListener('click', function() {{ openModal(this); }}));
+  // Event delegation: handle clicks on .prompt-row (including View full span inside)
+  document.body.addEventListener('click', function(e) {{
+    const row = e.target.closest('.prompt-row');
+    if (row) {{
+      openModal(row);
+    }}
+  }});
 
 }})();
 </script>
