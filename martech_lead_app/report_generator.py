@@ -369,6 +369,34 @@ def _render_citations(links):
     return "".join(items) if items else '<span style="color:#a0aec0;font-size:11px">—</span>'
 
 
+def _render_mention_tags(response_text, all_brands, brand_color_map):
+    """Return colored brand tag chips for each brand found in response_text."""
+    if not response_text:
+        return '<span style="color:#a0aec0;font-size:11px">—</span>'
+    tags = []
+    for b in all_brands:
+        if not b or len(b.strip()) < 2:
+            continue
+        if re.search(re.escape(b.strip()), response_text, re.IGNORECASE):
+            color = brand_color_map.get(b, BRAND_COLORS[0])
+            safe_b = _html_escape(b)
+            # parse hex → rgba for transparent background
+            try:
+                r = int(color[1:3], 16)
+                g = int(color[3:5], 16)
+                bl = int(color[5:7], 16)
+                bg = f"rgba({r},{g},{bl},0.12)"
+            except Exception:
+                bg = color + "20"
+            tags.append(
+                f'<span style="background:{bg};color:{color};font-size:10px;'
+                f'font-weight:700;padding:2px 8px;border-radius:10px;'
+                f'white-space:nowrap;display:inline-block;margin:1px 1px">'
+                f'{safe_b}</span>'
+            )
+    return "".join(tags) if tags else '<span style="color:#a0aec0;font-size:11px">—</span>'
+
+
 # ─── Master report HTML generator ─────────────────────────
 def generate_report_html(brand, competitors_str, market, company, data, lead_id=""):
     competitors_list = [c.strip() for c in competitors_str.split(",") if c.strip()]
@@ -396,17 +424,23 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
     if isinstance(cited_by_source, list):
         cited_by_source = {"google_ai_overviews": cited_by_source}
 
+    # ── Brand color map (for mention tags) ───────────────
+    all_brands_for_mentions = [brand] + competitors_list
+    brand_color_map = {
+        b: BRAND_COLORS[i % len(BRAND_COLORS)]
+        for i, b in enumerate(all_brands_for_mentions)
+    }
+
     # ── Key Metrics ────────────────────────────────────────
     sov_pct   = _calc_sov(brand, sov_data, brand_totals_all)
     rank      = _calc_rank(brand, brand_totals_all)
     total_brd = len(brand_totals_all)
 
-    # Brand total mentions across all platforms
-    ai_ov_rows = mentions_by_source.get("google_ai_overviews", [])
-    ai_ov_total = 0
-    for row in ai_ov_rows:
-        if row.get("brand", "").lower() == brand.lower():
-            ai_ov_total = _safe_int(row.get("total", 0))
+    # All-platform total mentions for this brand
+    all_platforms_total = 0
+    for k, v in brand_totals_all.items():
+        if k.lower() == brand.lower():
+            all_platforms_total = _safe_int(v)
             break
 
     # ── Health Checklist ──────────────────────────────────
@@ -543,15 +577,18 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
         counter = 1
 
         for row in target_rows:
-            q    = row.get("question", "-")
-            resp = row.get("response") or row.get("ai_response") or row.get("answer") or ""
+            q         = row.get("question", "-")
+            resp      = row.get("response") or row.get("ai_response") or row.get("answer") or ""
             resp_short = resp[:280] + ("\u2026" if len(resp) > 280 else "")
-            resp_hl    = _highlight_brands(resp_short, [brand], "brand-mention-target") or _no_resp_html
-            v          = _fmt_num(row.get("volume", 0))
-            q_esc      = _html_escape(q, quote=True)
-            resp_esc   = _html_escape(resp, quote=True)
-            view_btn   = _view_btn if resp else ""
-            cites      = _render_citations(row.get("links"))
+            resp_hl   = _highlight_brands(resp_short, [brand], "brand-mention-target") or _no_resp_html
+            v         = _fmt_num(row.get("volume", 0))
+            q_esc     = _html_escape(q, quote=True)
+            resp_esc  = _html_escape(resp, quote=True)
+            view_btn  = _view_btn if resp else ""
+            links_raw = row.get("links")
+            cites     = _render_citations(links_raw)
+            mentions  = _render_mention_tags(resp, all_brands_for_mentions, brand_color_map)
+            links_esc = _html_escape(json.dumps(links_raw if links_raw is not None else []), quote=True)
 
             rows_html += (
                 f'<tr class="prompt-row"'
@@ -559,11 +596,13 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
                 f' data-response="{resp_esc}"'
                 f' data-type="target"'
                 f' data-volume="{v}"'
-                f' data-platform="{src}">'
+                f' data-platform="{src}"'
+                f' data-links="{links_esc}">'
                 f'<td class="rank-cell">{counter}</td>'
                 f'<td><span class="type-badge you-badge">\U0001f3af You</span></td>'
                 f'<td class="question-cell">{q}</td>'
                 f'<td class="resp-cell">{resp_hl}{view_btn}</td>'
+                f'<td class="mentions-cell">{mentions}</td>'
                 f'<td class="cites-cell">{cites}</td>'
                 f'<td class="num-cell">{v}</td>'
                 f'</tr>'
@@ -571,15 +610,18 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
             counter += 1
 
         for row in comp_rows_deduped:
-            q    = row.get("question", "-")
-            resp = row.get("response") or row.get("ai_response") or row.get("answer") or ""
+            q         = row.get("question", "-")
+            resp      = row.get("response") or row.get("ai_response") or row.get("answer") or ""
             resp_short = resp[:280] + ("\u2026" if len(resp) > 280 else "")
-            resp_hl    = _highlight_brands(resp_short, competitors_list, "brand-mention-comp") or _no_resp_html
-            v          = _fmt_num(row.get("volume", 0))
-            q_esc      = _html_escape(q, quote=True)
-            resp_esc   = _html_escape(resp, quote=True)
-            view_btn   = _view_btn if resp else ""
-            cites      = _render_citations(row.get("links"))
+            resp_hl   = _highlight_brands(resp_short, competitors_list, "brand-mention-comp") or _no_resp_html
+            v         = _fmt_num(row.get("volume", 0))
+            q_esc     = _html_escape(q, quote=True)
+            resp_esc  = _html_escape(resp, quote=True)
+            view_btn  = _view_btn if resp else ""
+            links_raw = row.get("links")
+            cites     = _render_citations(links_raw)
+            mentions  = _render_mention_tags(resp, all_brands_for_mentions, brand_color_map)
+            links_esc = _html_escape(json.dumps(links_raw if links_raw is not None else []), quote=True)
 
             rows_html += (
                 f'<tr class="prompt-row"'
@@ -587,11 +629,13 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
                 f' data-response="{resp_esc}"'
                 f' data-type="comp"'
                 f' data-volume="{v}"'
-                f' data-platform="{src}">'
+                f' data-platform="{src}"'
+                f' data-links="{links_esc}">'
                 f'<td class="rank-cell">{counter}</td>'
                 f'<td><span class="type-badge comp-badge">\U0001f3c1 Competitor</span></td>'
                 f'<td class="question-cell">{q}</td>'
                 f'<td class="resp-cell">{resp_hl}{view_btn}</td>'
+                f'<td class="mentions-cell">{mentions}</td>'
                 f'<td class="cites-cell">{cites}</td>'
                 f'<td class="num-cell">{v}</td>'
                 f'</tr>'
@@ -599,7 +643,7 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
             counter += 1
 
         if not rows_html:
-            rows_html = '<tr><td colspan="6" class="empty-cell">No AI response data available for this platform</td></tr>'
+            rows_html = '<tr><td colspan="7" class="empty-cell">No AI response data available for this platform</td></tr>'
         resp_html_by_src[src] = rows_html
 
     # ── Build all_brands SOV list for sidebar ─────────────
@@ -649,9 +693,12 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
             f'</tr></thead><tbody>{row_html}</tbody></table></div>'
         )
 
+    # Pass brand color map to JS
+    brand_color_map_js = json.dumps(brand_color_map)
+
     resp_panels_html = ""
     for i, src in enumerate(PLATFORM_ORDER):
-        rows_html = resp_html_by_src.get(src, '<tr><td colspan="6" class="empty-cell">No data available</td></tr>')
+        rows_html = resp_html_by_src.get(src, '<tr><td colspan="7" class="empty-cell">No data available</td></tr>')
         hidden = ' style="display:none"' if i > 0 else ''
         resp_panels_html += (
             f'<div class="src-panel" data-src="{src}"{hidden}>'
@@ -660,6 +707,7 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
             f'<th style="width:110px">Type</th>'
             f'<th style="width:200px">Prompt / Question</th>'
             f'<th>AI Response (excerpt)</th>'
+            f'<th style="width:120px">Mentions</th>'
             f'<th style="width:130px">Citations</th>'
             f'<th style="text-align:right;width:80px">Volume</th>'
             f'</tr></thead><tbody>{rows_html}</tbody></table>'
@@ -801,6 +849,9 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
     max-width:480px; word-break:break-word; }}
   .no-resp {{ color:#cbd5e0; font-style:italic; }}
   .prompts-table .data-table td {{ vertical-align:top; padding:12px; }}
+
+  /* ── Mentions Cell ── */
+  .mentions-cell {{ width:120px; vertical-align:middle; line-height:1.6; }}
 
   /* ── Citations Cell ── */
   .cites-cell {{ width:130px; white-space:nowrap; vertical-align:middle; }}
@@ -954,6 +1005,43 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
     margin-top:18px; font-size:11px; color:#a0aec0; text-align:center;
   }}
 
+  /* ── Modal Two-Column Body ── */
+  .modal-box {{ max-width:960px; }}
+  .modal-body-cols {{
+    display:flex; gap:24px; align-items:flex-start;
+  }}
+  .modal-col-left {{ flex:1; min-width:0; }}
+  .modal-col-right {{
+    width:240px; flex-shrink:0;
+    border-left:1px solid var(--smoky); padding-left:20px;
+  }}
+  .modal-sidebar-section {{ margin-bottom:20px; }}
+  .modal-mentions-wrap {{ display:flex; flex-wrap:wrap; gap:4px; margin-top:8px; }}
+  .modal-mention-tag {{
+    font-size:11px; font-weight:700; padding:3px 9px; border-radius:10px;
+    white-space:nowrap; display:inline-block;
+  }}
+  .modal-citations-list {{ margin-top:8px; }}
+  .modal-citation-item {{
+    display:flex; align-items:center; gap:7px;
+    padding:5px 0; border-bottom:1px solid #f0f4f8;
+    font-size:12px; color:#4a5568;
+  }}
+  .modal-citation-item:last-child {{ border-bottom:none; }}
+  .modal-citation-item a {{
+    color:var(--navy); text-decoration:none; word-break:break-all;
+    font-weight:500; line-height:1.3;
+  }}
+  .modal-citation-item a:hover {{ text-decoration:underline; color:var(--blue); }}
+  .modal-no-citations {{
+    font-size:11px; color:#a0aec0; font-style:italic; margin-top:8px;
+  }}
+  @media (max-width:640px) {{
+    .modal-body-cols {{ flex-direction:column; }}
+    .modal-col-right {{ width:100%; border-left:none; padding-left:0;
+      border-top:1px solid var(--smoky); padding-top:16px; }}
+  }}
+
   /* ── Footer ── */
   .report-footer {{
     text-align:center; font-size:11px; color:#7a8fa3;
@@ -1076,9 +1164,9 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
       <div class="metric-rank">#{rank} of {total_brd}</div>
     </div>
     <div class="metric-card">
-      <div class="metric-label">AI Overviews Mentions</div>
-      <div class="metric-value">{_fmt_num(ai_ov_total)}</div>
-      <div class="metric-sub">Google AI Overviews</div>
+      <div class="metric-label">Total AI Mentions</div>
+      <div class="metric-value">{_fmt_num(all_platforms_total)}</div>
+      <div class="metric-sub">All platforms combined</div>
     </div>
     <div class="metric-card">
       <div class="metric-label">Total Platforms</div>
@@ -1206,8 +1294,22 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
       <div class="modal-meta">
         <div class="modal-meta-item">Search Volume: <span class="modal-meta-val" id="modalVolume"></span></div>
       </div>
-      <div class="modal-response-label">AI Response</div>
-      <div class="modal-response-text" id="modalResponse"></div>
+      <div class="modal-body-cols">
+        <div class="modal-col-left">
+          <div class="modal-response-label">AI Response</div>
+          <div class="modal-response-text" id="modalResponse"></div>
+        </div>
+        <div class="modal-col-right">
+          <div class="modal-sidebar-section">
+            <div class="modal-response-label">Mentions</div>
+            <div class="modal-mentions-wrap" id="modalMentionTags"></div>
+          </div>
+          <div class="modal-sidebar-section">
+            <div class="modal-response-label">Citations</div>
+            <div class="modal-citations-list" id="modalCitationsList"></div>
+          </div>
+        </div>
+      </div>
       <div class="modal-hint">Click anywhere outside to close &nbsp;&middot;&nbsp; Press Esc to dismiss</div>
     </div>
   </div>
@@ -1220,6 +1322,8 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
   const historyData      = {history_json_str};
   const targetBrand      = {brand_js};
   const competitorBrands = {competitors_js};
+  const allBrands        = [targetBrand, ...competitorBrands];
+  const brandColorMap    = {brand_color_map_js};
   const platformLabels   = {{
     "google_ai_overviews": "AI Overviews",
     "chatgpt":             "ChatGPT",
@@ -1377,11 +1481,12 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
   }}
 
   function openModal(row) {{
-    const q    = row.dataset.question  || '';
-    const resp = row.dataset.response  || '';
-    const type = row.dataset.type      || '';
-    const vol  = row.dataset.volume    || '';
-    const src  = row.dataset.platform  || '';
+    const q     = row.dataset.question  || '';
+    const resp  = row.dataset.response  || '';
+    const type  = row.dataset.type      || '';
+    const vol   = row.dataset.volume    || '';
+    const src   = row.dataset.platform  || '';
+    const links = row.dataset.links     || '[]';
 
     document.getElementById('modalPlatform').textContent =
       platformLabels[src] || src;
@@ -1394,17 +1499,15 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
     document.getElementById('modalQuestion').textContent = q;
     document.getElementById('modalVolume').textContent   = vol || '—';
 
-    // Render markdown → HTML, fallback to escaped plain text if marked not loaded
+    // ── Left column: AI Response (rendered markdown) ─────
     let html;
     if (typeof marked !== 'undefined') {{
       marked.setOptions({{ gfm: true, breaks: true }});
       html = marked.parse(resp);
-      // open all links in new tab
       html = html.replace(/<a\\s+href=/gi, '<a target="_blank" rel="noopener" href=');
     }} else {{
       html = escHtml(resp).replace(/\\n/g, '<br>');
     }}
-    // highlight brand names in rendered HTML (text nodes only — safe for known brand names)
     if (type === 'target') {{
       html = highlightBrands(html, [targetBrand], 'brand-mention-target');
     }} else {{
@@ -1412,6 +1515,68 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
     }}
     document.getElementById('modalResponse').innerHTML =
       html || '<span style="color:#a0aec0">No AI response text available for this prompt.</span>';
+
+    // ── Right column: Mentions tags ───────────────────────
+    const mentionsEl = document.getElementById('modalMentionTags');
+    if (mentionsEl) {{
+      let tagsHtml = '';
+      allBrands.forEach(function(b) {{
+        if (!b || b.trim().length < 2) return;
+        const esc = b.replace(/[.*+?^${{}}()|[\\]\\\\]/g, '\\\\$&');
+        const re  = new RegExp(esc, 'gi');
+        if (re.test(resp)) {{
+          const color = brandColorMap[b] || '#4d62a7';
+          // Convert hex to rgba for bg
+          let bg = color + '20';
+          try {{
+            const r = parseInt(color.slice(1,3),16), g = parseInt(color.slice(3,5),16),
+                  bl = parseInt(color.slice(5,7),16);
+            bg = 'rgba(' + r + ',' + g + ',' + bl + ',0.12)';
+          }} catch(e) {{}}
+          tagsHtml += '<span class="modal-mention-tag" style="background:' + bg +
+            ';color:' + color + '">' + escHtml(b) + '</span>';
+        }}
+      }});
+      mentionsEl.innerHTML = tagsHtml ||
+        '<span style="color:#a0aec0;font-size:11px">No brand mentions detected</span>';
+    }}
+
+    // ── Right column: Citations list ──────────────────────
+    const citationsEl = document.getElementById('modalCitationsList');
+    if (citationsEl) {{
+      let parsedLinks = [];
+      try {{ parsedLinks = JSON.parse(links); }} catch(e) {{}}
+      if (!Array.isArray(parsedLinks)) parsedLinks = [];
+      // Deduplicate by domain
+      const seen = new Set();
+      const unique = [];
+      parsedLinks.forEach(function(item) {{
+        const url = (typeof item === 'string') ? item : (item && item.url) || '';
+        if (!url) return;
+        try {{
+          const domain = new URL(url.startsWith('http') ? url : 'https://' + url).hostname
+            .replace(/^www\\./, '');
+          if (!seen.has(domain)) {{ seen.add(domain); unique.push({{ url, domain }}); }}
+        }} catch(e) {{ /* skip invalid */ }}
+      }});
+      if (unique.length === 0) {{
+        citationsEl.innerHTML = '<div class="modal-no-citations">' +
+          (src === 'gemini' ? 'Citations not provided by Gemini' : '—') + '</div>';
+      }} else {{
+        let listHtml = '';
+        unique.slice(0, 10).forEach(function(item) {{
+          const faviconUrl = 'https://www.google.com/s2/favicons?domain=' +
+            encodeURIComponent(item.domain) + '&sz=16';
+          const safeUrl = escHtml(item.url.startsWith('http') ? item.url : 'https://' + item.url);
+          listHtml += '<div class="modal-citation-item">' +
+            '<img src="' + faviconUrl + '" width="14" height="14" ' +
+            'style="border-radius:2px;flex-shrink:0" onerror="this.style.display=\'none\'">' +
+            '<a href="' + safeUrl + '" target="_blank" rel="noopener">' +
+            escHtml(item.domain) + '</a></div>';
+        }});
+        citationsEl.innerHTML = listHtml;
+      }}
+    }}
 
     modal.classList.add('active');
     document.body.style.overflow = 'hidden';
