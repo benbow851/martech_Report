@@ -1170,20 +1170,6 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
     </div>
   </div>
 
-  <!-- ── AI Visibility Health Checklist ────────────────── -->
-  <div class="section">
-    <div class="section-title">
-      <span class="dot" style="background:#44a2a5"></span>
-      AI Visibility Health Checklist
-    </div>
-    <div class="hc-legend">
-      <div class="hc-legend-item"><div class="hc-legend-dot" style="background:#44a2a5"></div>PASS &mdash; ทำได้ดีแล้ว</div>
-      <div class="hc-legend-item"><div class="hc-legend-dot" style="background:#f7991a"></div>PARTIAL &mdash; มีโอกาสพัฒนา</div>
-      <div class="hc-legend-item"><div class="hc-legend-dot" style="background:#bf415c"></div>NEEDS WORK &mdash; ต้องปรับปรุงด่วน</div>
-    </div>
-    {health_checklist_html}
-  </div>
-
   <!-- ── Platform Comparison Table ──────────────────────── -->
   <div class="section">
     <div class="section-title"><span class="dot"></span>AI Visibility by Platform \u2014 Competitive Comparison</div>
@@ -1209,6 +1195,20 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
       <button class="ptab" data-src="chatgpt">ChatGPT</button>
       <button class="ptab" data-src="gemini">Gemini</button>
     </div>
+  </div>
+
+  <!-- ── AI Visibility Health Checklist ────────────────── -->
+  <div class="section">
+    <div class="section-title">
+      <span class="dot" style="background:#44a2a5"></span>
+      AI Visibility Health Checklist
+    </div>
+    <div class="hc-legend">
+      <div class="hc-legend-item"><div class="hc-legend-dot" style="background:#44a2a5"></div>PASS &mdash; ทำได้ดีแล้ว</div>
+      <div class="hc-legend-item"><div class="hc-legend-dot" style="background:#f7991a"></div>PARTIAL &mdash; มีโอกาสพัฒนา</div>
+      <div class="hc-legend-item"><div class="hc-legend-dot" style="background:#bf415c"></div>NEEDS WORK &mdash; ต้องปรับปรุงด่วน</div>
+    </div>
+    {health_checklist_html}
   </div>
 
   <!-- ── AI Share of Voice Breakdown ────────────────────── -->
