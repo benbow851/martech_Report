@@ -276,6 +276,34 @@
     margin-bottom: 0 !important;
   }
 
+  /* ── Consent checkbox ── */
+  .consent-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 16px;
+    background: rgba(29,37,45,0.05);
+    border: 1.5px solid rgba(29,37,45,0.12);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .consent-row input[type="checkbox"] {
+    width: 16px; height: 16px;
+    margin-top: 2px;
+    flex-shrink: 0;
+    accent-color: var(--blue);
+    cursor: pointer;
+  }
+  .consent-row label {
+    font-size: 12px;
+    color: #3a4a5a;
+    line-height: 1.5;
+    font-weight: 500;
+    cursor: pointer;
+    margin: 0;
+  }
+  .consent-row label .req { color: var(--red); }
+
   /* ── Submit button ── */
   .btn-submit {
     width: 100%;
@@ -444,6 +472,20 @@
       <form action="/submit" method="POST">
 
         <div class="form-group">
+          <label>ชื่อ-นามสกุล <span class="req">*</span></label>
+          <input type="text" name="customer_name"
+                 placeholder="ชื่อ-นามสกุลของคุณ"
+                 value="{{ customer_name or '' }}" required>
+        </div>
+
+        <div class="form-group">
+          <label>เบอร์โทรศัพท์</label>
+          <input type="tel" name="phone"
+                 placeholder="0812345678 (optional)"
+                 value="{{ phone or '' }}">
+        </div>
+
+        <div class="form-group">
           <label>Brand Name <span class="req">*</span></label>
           <input type="text" name="brand"
                  placeholder="เช่น KTC, TrueMove, AIS"
@@ -486,6 +528,16 @@
           <input type="text" name="company"
                  placeholder="ชื่อบริษัท (optional)"
                  value="{{ company or '' }}">
+        </div>
+
+        <div class="consent-row">
+          <input type="checkbox" name="consent" id="consent" value="1"
+                 {% if request.method == 'POST' and consent %}checked{% endif %}>
+          <label for="consent">
+            ฉันยินยอมให้ NerdOptimize ติดต่อกลับเพื่อนำเสนอข้อมูลเพิ่มเติม
+            เกี่ยวกับ AI Visibility และบริการที่เกี่ยวข้อง
+            <span class="req">*</span>
+          </label>
         </div>
 
         <button type="submit" class="btn-submit">

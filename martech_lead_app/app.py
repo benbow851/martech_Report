@@ -20,10 +20,11 @@ from flask import (
     url_for, jsonify, Response
 )
 
-from config import BASE_URL, SECRET_KEY
+from config import BASE_URL, SECRET_KEY, AHREFS_API_KEY
 from ahrefs_api import get_brand_radar_data
 from report_generator import generate_report_html
 from email_sender import send_report_email
+from sheets_helper import append_lead, update_lead_status
 
 app = Flask(__name__)
 app.secret_key = SECRET_KEY
@@ -49,17 +50,29 @@ def init_db():
     with get_db() as conn:
         conn.execute("""
             CREATE TABLE IF NOT EXISTS leads (
-                id          TEXT PRIMARY KEY,
-                brand       TEXT NOT NULL,
-                competitors TEXT NOT NULL,
-                market      TEXT NOT NULL,
-                email       TEXT NOT NULL,
-                company     TEXT,
-                created_at  TEXT NOT NULL,
-                status      TEXT DEFAULT 'pending',
-                report_html TEXT
+                id              TEXT PRIMARY KEY,
+                brand           TEXT NOT NULL,
+                competitors     TEXT NOT NULL,
+                market          TEXT NOT NULL,
+                email           TEXT NOT NULL,
+                company         TEXT,
+                customer_name   TEXT,
+                phone           TEXT,
+                consent         INTEGER DEFAULT 0,
+                created_at      TEXT NOT NULL,
+                status          TEXT DEFAULT 'pending',
+                report_html     TEXT
             )
         """)
+        # Migrate existing tables that lack new columns (idempotent)
+        existing = {row[1] for row in conn.execute("PRAGMA table_info(leads)")}
+        for col, typedef in [
+            ("customer_name", "TEXT"),
+            ("phone",         "TEXT"),
+            ("consent",       "INTEGER DEFAULT 0"),
+        ]:
+            if col not in existing:
+                conn.execute(f"ALTER TABLE leads ADD COLUMN {col} {typedef}")
     print("[DB] Initialized leads.db")
 
 
@@ -73,6 +86,7 @@ def generate_report_async(lead_id, brand, competitors, market, email, company):
         conn.execute(
             "UPDATE leads SET status='processing' WHERE id=?", (lead_id,)
         )
+    update_lead_status(lead_id, "processing")
 
     try:
         # 1. Fetch Ahrefs Brand Radar data
@@ -89,6 +103,7 @@ def generate_report_async(lead_id, brand, competitors, market, email, company):
                 "UPDATE leads SET status='complete', report_html=? WHERE id=?",
                 (report_html, lead_id)
             )
+        update_lead_status(lead_id, "complete")
         print(f"[Report] Complete for lead {lead_id}")
 
         # 4. Send email
@@ -102,6 +117,7 @@ def generate_report_async(lead_id, brand, competitors, market, email, company):
             conn.execute(
                 "UPDATE leads SET status='failed' WHERE id=?", (lead_id,)
             )
+        update_lead_status(lead_id, "failed")
 
 
 # ──────────────────────────────────────────────────────────
@@ -114,13 +130,16 @@ def index():
 
 @app.route("/submit", methods=["POST"])
 def submit():
-    brand        = request.form.get("brand", "").strip()
-    competitor_1 = request.form.get("competitor_1", "").strip()
-    competitor_2 = request.form.get("competitor_2", "").strip()
-    competitor_3 = request.form.get("competitor_3", "").strip()
-    market       = request.form.get("market", "").strip()
-    email        = request.form.get("email", "").strip()
-    company      = request.form.get("company", "").strip()
+    brand         = request.form.get("brand", "").strip()
+    competitor_1  = request.form.get("competitor_1", "").strip()
+    competitor_2  = request.form.get("competitor_2", "").strip()
+    competitor_3  = request.form.get("competitor_3", "").strip()
+    market        = request.form.get("market", "").strip()
+    email         = request.form.get("email", "").strip()
+    company       = request.form.get("company", "").strip()
+    customer_name = request.form.get("customer_name", "").strip()
+    phone         = request.form.get("phone", "").strip()
+    consent       = bool(request.form.get("consent"))   # checkbox → True/False
 
     # Merge competitors — กรอง empty แล้ว join ด้วย comma
     competitors = ",".join(
@@ -129,11 +148,13 @@ def submit():
 
     # Validation
     errors = []
-    if not brand:       errors.append("กรุณากรอกชื่อแบรนด์")
-    if not competitors: errors.append("กรุณากรอกคู่แข่งอย่างน้อย 1 แบรนด์")
-    if not market:      errors.append("กรุณากรอก Market / Niche")
-    if not email:       errors.append("กรุณากรอกอีเมล")
+    if not customer_name: errors.append("กรุณากรอกชื่อ-นามสกุล")
+    if not brand:         errors.append("กรุณากรอกชื่อแบรนด์")
+    if not competitors:   errors.append("กรุณากรอกคู่แข่งอย่างน้อย 1 แบรนด์")
+    if not market:        errors.append("กรุณากรอก Market / Niche")
+    if not email:         errors.append("กรุณากรอกอีเมล")
     elif "@" not in email: errors.append("รูปแบบอีเมลไม่ถูกต้อง")
+    if not consent:       errors.append("กรุณายินยอมให้ติดต่อกลับ เพื่อรับ Report")
 
     if errors:
         return render_template("form.html", errors=errors,
@@ -141,7 +162,8 @@ def submit():
                                competitor_1=competitor_1,
                                competitor_2=competitor_2,
                                competitor_3=competitor_3,
-                               market=market, email=email, company=company)
+                               market=market, email=email, company=company,
+                               customer_name=customer_name, phone=phone)
 
     # Create lead
     lead_id    = str(uuid.uuid4())
@@ -149,9 +171,27 @@ def submit():
 
     with get_db() as conn:
         conn.execute(
-            "INSERT INTO leads VALUES (?,?,?,?,?,?,?,'pending',NULL)",
-            (lead_id, brand, competitors, market, email, company, created_at)
+            """INSERT INTO leads
+               (id, brand, competitors, market, email, company,
+                customer_name, phone, consent, created_at, status, report_html)
+               VALUES (?,?,?,?,?,?,?,?,?,?,'pending',NULL)""",
+            (lead_id, brand, competitors, market, email, company,
+             customer_name, phone, 1 if consent else 0, created_at)
         )
+
+    # Write CRM data to Google Sheets (non-blocking — errors are caught inside)
+    append_lead(
+        lead_id=lead_id,
+        customer_name=customer_name,
+        email=email,
+        phone=phone,
+        brand=brand,
+        competitors=competitors,
+        market=market,
+        company=company,
+        consent=consent,
+        base_url=BASE_URL,
+    )
 
     # Launch background report generation
     t = threading.Thread(
@@ -220,9 +260,12 @@ init_db()
 # Entry Point
 # ──────────────────────────────────────────────────────────
 if __name__ == "__main__":
+    port = int(os.environ.get("PORT", 5001))
     print("=" * 50)
     print("  NerdOptimize — AI Visibility Lead App")
     print(f"  Running at: {BASE_URL}")
     print("=" * 50)
-    port = int(os.environ.get("PORT", 5001))
+    if not AHREFS_API_KEY and not os.environ.get("VERCEL"):
+        print("  ⚠️  AHREFS_API_KEY ไม่ได้ตั้งค่า — ตรวจสอบ .env")
+    print("")
     app.run(debug=True, host="0.0.0.0", port=port)

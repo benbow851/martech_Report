@@ -13,7 +13,12 @@ AHREFS_API_KEY = os.environ.get("AHREFS_API_KEY", "")
 
 # ── Flask ─────────────────────────────────────────────────
 SECRET_KEY = os.environ.get("SECRET_KEY", "dev-secret-key")
-BASE_URL   = os.environ.get("BASE_URL", "http://localhost:5001")
+# Local: ใช้ PORT ที่รันจริงเสมอ / Deploy: ใช้ BASE_URL จาก env
+_port = int(os.environ.get("PORT", 5001))
+if os.environ.get("VERCEL") or os.environ.get("RENDER"):
+    BASE_URL = os.environ.get("BASE_URL", "http://localhost:5001")
+else:
+    BASE_URL = f"http://localhost:{_port}"
 
 # ── Gmail SMTP ────────────────────────────────────────────
 GMAIL_USER         = os.environ.get("GMAIL_USER", "")

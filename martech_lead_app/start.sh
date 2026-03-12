@@ -5,6 +5,10 @@
 
 set -e
 
+# cd to script directory (works when run from anywhere)
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR"
+
 echo ""
 echo "=================================================="
 echo "  NerdOptimize — AI Visibility Lead App"
@@ -20,12 +24,12 @@ fi
 
 # Install dependencies
 echo "📦 Installing dependencies..."
-pip install -r requirements.txt -q
+pip3 install -r requirements.txt -q
 
 echo ""
 echo "✅ พร้อมแล้ว!"
 echo ""
-echo "⚠️  อย่าลืมตั้งค่า Gmail App Password ใน config.py ก่อนใช้งาน"
+echo "⚠️  อย่าลืมตั้งค่า .env (AHREFS_API_KEY, GMAIL_*) ก่อนใช้งาน"
 echo ""
 echo "🌐 เปิดเบราว์เซอร์ไปที่: http://localhost:5001"
 echo "🔧 Admin Dashboard:      http://localhost:5001/admin"

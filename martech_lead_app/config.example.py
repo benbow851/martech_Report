@@ -47,3 +47,16 @@ DATA_SOURCE_LABELS = {
     "chatgpt":             "ChatGPT",
     "gemini":              "Gemini",
 }
+
+# ============================================================
+# Google Sheets — Lead Storage (ดู GOOGLE_SHEETS_SETUP.md)
+# ============================================================
+# GOOGLE_SHEETS_ID  = ID ของ Spreadsheet จาก URL
+#   ตัวอย่าง URL: https://docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms/edit
+#   ID คือ:        1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms
+#
+# GOOGLE_CREDENTIALS_JSON = path ไปยัง Service Account JSON file
+#   หรือ ใส่ JSON string โดยตรง (ใช้สำหรับ Render/Vercel Secrets)
+
+GOOGLE_SHEETS_ID          = "YOUR_GOOGLE_SHEETS_ID_HERE"
+GOOGLE_CREDENTIALS_JSON   = "path/to/service-account-credentials.json"

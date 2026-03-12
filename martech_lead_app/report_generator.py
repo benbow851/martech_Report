@@ -133,7 +133,14 @@ def _compute_health_checklist(brand, competitors_list, mentions_by_source,
                                brand_totals_all, rank, total_brd,
                                cited_by_source, cited_pages_by_source,
                                responses_target):
-    """Compute PASS/PARTIAL/NEEDS_WORK status for 8 health dimensions."""
+    """Compute PASS/PARTIAL/NEEDS_WORK for 6 health dimensions per platform.
+    Returns {src: [6 items]} — one panel per platform tab.
+    """
+    PLATFORMS = [
+        ("google_ai_overviews", "Google AI Overviews"),
+        ("chatgpt",             "ChatGPT"),
+        ("gemini",              "Gemini"),
+    ]
 
     def get_src_mentions(b, src):
         for row in mentions_by_source.get(src, []):
@@ -147,113 +154,8 @@ def _compute_health_checklist(brand, competitors_list, mentions_by_source,
         d_clean = d.lower().replace("www.", "").replace("-", "").replace(".", "")
         return b_clean[:5] in d_clean or d_clean.startswith(b_clean[:5])
 
-    # ─── 1. Google AI Overviews ─────────────────────────────
-    ai_ov = get_src_mentions(brand, "google_ai_overviews")
-    comp_ov = [get_src_mentions(c, "google_ai_overviews") for c in competitors_list]
-    avg_ov = sum(comp_ov) / max(1, len(comp_ov)) if comp_ov else 0
-    if avg_ov == 0:
-        s1 = "pass" if ai_ov > 0 else "needs_work"
-    elif ai_ov >= avg_ov:
-        s1 = "pass"
-    elif ai_ov >= avg_ov * 0.5:
-        s1 = "partial"
-    else:
-        s1 = "needs_work"
-    d1 = f"{_fmt_num(ai_ov)} mentions — competitor avg: {_fmt_num(int(avg_ov))}"
-
-    # ─── 2. AI Share of Voice — Top 3 ─────────────────────
-    if rank <= 2:
-        s2 = "pass"
-    elif rank <= 4:
-        s2 = "partial"
-    else:
-        s2 = "needs_work"
-    d2 = f"Ranked #{rank} of {total_brd} brands tracked"
-
-    # ─── 3. ChatGPT Visibility ─────────────────────────────
-    gpt = get_src_mentions(brand, "chatgpt")
-    comp_gpt = [get_src_mentions(c, "chatgpt") for c in competitors_list]
-    avg_gpt = sum(comp_gpt) / max(1, len(comp_gpt)) if comp_gpt else 0
-    if avg_gpt == 0:
-        s3 = "pass" if gpt > 0 else "needs_work"
-    elif gpt >= avg_gpt:
-        s3 = "pass"
-    elif gpt >= avg_gpt * 0.5:
-        s3 = "partial"
-    else:
-        s3 = "needs_work"
-    d3 = f"{_fmt_num(gpt)} mentions — competitor avg: {_fmt_num(int(avg_gpt))}"
-
-    # ─── 4. Gemini Visibility ──────────────────────────────
-    gem = get_src_mentions(brand, "gemini")
-    comp_gem = [get_src_mentions(c, "gemini") for c in competitors_list]
-    avg_gem = sum(comp_gem) / max(1, len(comp_gem)) if comp_gem else 0
-    if avg_gem == 0:
-        s4 = "pass" if gem > 0 else "needs_work"
-    elif gem >= avg_gem:
-        s4 = "pass"
-    elif gem >= avg_gem * 0.5:
-        s4 = "partial"
-    else:
-        s4 = "needs_work"
-    d4 = f"{_fmt_num(gem)} mentions — competitor avg: {_fmt_num(int(avg_gem))}"
-
-    # ─── 5. Brand Domain in AI Citations ──────────────────
-    best_domain_rank = 999
-    best_domain_name = None
-    for src, rows in cited_by_source.items():
-        for i, row in enumerate(rows, 1):
-            dom = row.get("domain", "")
-            if brand_in_domain(dom) and i < best_domain_rank:
-                best_domain_rank = i
-                best_domain_name = dom
-    if best_domain_rank <= 3:
-        s5 = "pass"
-    elif best_domain_rank <= 8:
-        s5 = "partial"
-    else:
-        s5 = "needs_work"
-    if best_domain_name:
-        d5 = f"{best_domain_name} — #{best_domain_rank} in cited domains"
-    else:
-        d5 = "Brand domain not found in top cited domains"
-
-    # ─── 6. Brand Pages in AI Citations ───────────────────
-    best_page_rank = 999
-    for src, rows in cited_pages_by_source.items():
-        for i, row in enumerate(rows, 1):
-            url = row.get("url", "")
-            try:
-                dom = urlparse(url).netloc
-            except Exception:
-                dom = url
-            if brand_in_domain(dom) and i < best_page_rank:
-                best_page_rank = i
-    if best_page_rank <= 3:
-        s6 = "pass"
-    elif best_page_rank <= 10:
-        s6 = "partial"
-    else:
-        s6 = "needs_work"
-    if best_page_rank < 999:
-        d6 = f"Brand page found at #{best_page_rank} in cited pages"
-    else:
-        d6 = "No brand pages found in top AI-cited pages"
-
-    # ─── 7. AI Prompt Coverage (Topic Responses) ──────────
-    n_target = sum(len(v) for v in responses_target.values())
-    if n_target >= 5:
-        s7 = "pass"
-    elif n_target >= 2:
-        s7 = "partial"
-    else:
-        s7 = "needs_work"
-    plural = "s" if n_target != 1 else ""
-    d7 = f"Brand mentioned in {n_target} AI response{plural} across platforms"
-
-    # ─── 8. Overall AI Competitiveness ────────────────────
-    brand_total = _safe_int(brand_totals_all.get(brand, 0))
-    # case-insensitive lookup
+    # ─── Overall Competitiveness (all platforms combined) ──────
+    brand_total = 0
     for k, v in brand_totals_all.items():
         if k.lower() == brand.lower():
             brand_total = _safe_int(v)
@@ -266,49 +168,137 @@ def _compute_health_checklist(brand, competitors_list, mentions_by_source,
                 break
     avg_comp_all = sum(comp_totals_all) / max(1, len(comp_totals_all)) if comp_totals_all else 0
     if avg_comp_all == 0:
-        s8 = "pass" if brand_total > 0 else "needs_work"
+        s_overall = "pass" if brand_total > 0 else "needs_work"
     elif brand_total >= avg_comp_all:
-        s8 = "pass"
+        s_overall = "pass"
     elif brand_total >= avg_comp_all * 0.5:
-        s8 = "partial"
+        s_overall = "partial"
     else:
-        s8 = "needs_work"
-    d8 = f"{_fmt_num(brand_total)} total mentions — competitor avg: {_fmt_num(int(avg_comp_all))}"
+        s_overall = "needs_work"
+    d_overall = f"{_fmt_num(brand_total)} total mentions — competitor avg: {_fmt_num(int(avg_comp_all))}"
 
-    return [
-        {"label": "Google AI Overviews",    "sublabel": "Visibility in Search AI answers",          "status": s1, "detail": d1},
-        {"label": "AI Share of Voice",       "sublabel": "Top ranking among tracked competitors",     "status": s2, "detail": d2},
-        {"label": "ChatGPT Visibility",      "sublabel": "Brand mentioned in ChatGPT answers",        "status": s3, "detail": d3},
-        {"label": "Gemini Visibility",       "sublabel": "Brand mentioned in Gemini answers",         "status": s4, "detail": d4},
-        {"label": "Domain in AI Citations",  "sublabel": "Brand domain cited by AI sources",          "status": s5, "detail": d5},
-        {"label": "Page-level Citations",    "sublabel": "Brand pages linked in AI responses",        "status": s6, "detail": d6},
-        {"label": "AI Prompt Coverage",      "sublabel": "Brand appears in high-intent AI responses", "status": s7, "detail": d7},
-        {"label": "Overall Competitiveness", "sublabel": "Total AI mentions vs competitor average",   "status": s8, "detail": d8},
+    # ─── AI Share of Voice (global rank, same for all platforms) ─
+    if rank <= 2:
+        s_sov = "pass"
+    elif rank <= 4:
+        s_sov = "partial"
+    else:
+        s_sov = "needs_work"
+    d_sov = f"Ranked #{rank} of {total_brd} brands tracked"
+
+    result = {}
+    for src, platform_label in PLATFORMS:
+        # 1. Platform Visibility
+        brand_vis = get_src_mentions(brand, src)
+        comp_vis = [get_src_mentions(c, src) for c in competitors_list]
+        avg_vis = sum(comp_vis) / max(1, len(comp_vis)) if comp_vis else 0
+        if avg_vis == 0:
+            s1 = "pass" if brand_vis > 0 else "needs_work"
+        elif brand_vis >= avg_vis:
+            s1 = "pass"
+        elif brand_vis >= avg_vis * 0.5:
+            s1 = "partial"
+        else:
+            s1 = "needs_work"
+        d1 = f"{_fmt_num(brand_vis)} mentions — competitor avg: {_fmt_num(int(avg_vis))}"
+
+        # 2. Domain in AI Citations (platform-specific)
+        best_domain_rank = 999
+        best_domain_name = None
+        for i, row in enumerate(cited_by_source.get(src, []), 1):
+            dom = row.get("domain", "")
+            if brand_in_domain(dom) and i < best_domain_rank:
+                best_domain_rank = i
+                best_domain_name = dom
+        if best_domain_rank <= 3:
+            s2 = "pass"
+        elif best_domain_rank <= 8:
+            s2 = "partial"
+        else:
+            s2 = "needs_work"
+        if best_domain_name:
+            d2 = f"{best_domain_name} — #{best_domain_rank} in {platform_label} cited domains"
+        else:
+            d2 = f"Brand domain not found in {platform_label} cited domains"
+
+        # 3. Page-level Citations (platform-specific)
+        best_page_rank = 999
+        for i, row in enumerate(cited_pages_by_source.get(src, []), 1):
+            url = row.get("url", "")
+            try:
+                dom = urlparse(url).netloc
+            except Exception:
+                dom = url
+            if brand_in_domain(dom) and i < best_page_rank:
+                best_page_rank = i
+        if best_page_rank <= 3:
+            s3 = "pass"
+        elif best_page_rank <= 10:
+            s3 = "partial"
+        else:
+            s3 = "needs_work"
+        if best_page_rank < 999:
+            d3 = f"Brand page found at #{best_page_rank} in {platform_label} cited pages"
+        else:
+            d3 = f"No brand pages found in {platform_label} cited pages"
+
+        # 4. AI Prompt Coverage (platform-specific)
+        n_target = len(responses_target.get(src, []))
+        if n_target >= 3:
+            s4 = "pass"
+        elif n_target >= 1:
+            s4 = "partial"
+        else:
+            s4 = "needs_work"
+        plural = "s" if n_target != 1 else ""
+        d4 = f"Brand mentioned in {n_target} AI response{plural} on {platform_label}"
+
+        result[src] = [
+            {"label": "Platform Visibility",    "sublabel": f"Brand mentioned in {platform_label} answers",           "status": s1,       "detail": d1},
+            {"label": "AI Share of Voice",       "sublabel": "Top ranking among tracked competitors",                  "status": s_sov,    "detail": d_sov},
+            {"label": "Domain in AI Citations",  "sublabel": f"Brand domain cited by {platform_label}",                "status": s2,       "detail": d2},
+            {"label": "Page-level Citations",    "sublabel": f"Brand pages linked in {platform_label} responses",      "status": s3,       "detail": d3},
+            {"label": "AI Prompt Coverage",      "sublabel": f"Brand appears in {platform_label} topic responses",     "status": s4,       "detail": d4},
+            {"label": "Overall Competitiveness", "sublabel": "Total AI mentions vs competitor average",                 "status": s_overall,"detail": d_overall},
+        ]
+
+    return result
+
+
+def _build_health_checklist_html(items_by_src):
+    """Return HTML string for per-platform health checklist panels.
+    items_by_src is {src: [6 items]} — one .hc-panel per platform.
+    """
+    PLATFORM_ORDER = [
+        ("google_ai_overviews", "Google AI Overviews"),
+        ("chatgpt",             "ChatGPT"),
+        ("gemini",              "Gemini"),
     ]
-
-
-def _build_health_checklist_html(items):
-    """Return HTML string for the health checklist grid."""
     STATUS_CFG = {
-        "pass":       {"color": "#44a2a5", "bg": "#e6f6f6", "border": "#44a2a5", "label": "PASS",        "icon": "✓"},
-        "partial":    {"color": "#f7991a", "bg": "#fef5e7", "border": "#f7991a", "label": "PARTIAL",     "icon": "◑"},
-        "needs_work": {"color": "#bf415c", "bg": "#fce8ed", "border": "#bf415c", "label": "NEEDS WORK",  "icon": "!"},
+        "pass":       {"color": "#44a2a5", "bg": "#e6f6f6", "border": "#44a2a5", "label": "PASS",       "icon": "✓"},
+        "partial":    {"color": "#f7991a", "bg": "#fef5e7", "border": "#f7991a", "label": "PARTIAL",    "icon": "◑"},
+        "needs_work": {"color": "#bf415c", "bg": "#fce8ed", "border": "#bf415c", "label": "NEEDS WORK", "icon": "!"},
     }
-    cards = ""
-    for item in items:
-        cfg = STATUS_CFG.get(item["status"], STATUS_CFG["needs_work"])
-        cards += (
-            f'<div class="hc-item" style="border-left:4px solid {cfg["border"]}">'
-            f'<div class="hc-dot" style="background:{cfg["color"]}">{cfg["icon"]}</div>'
-            f'<div class="hc-body">'
-            f'<div class="hc-label">{item["label"]}</div>'
-            f'<div class="hc-sublabel">{item["sublabel"]}</div>'
-            f'<div class="hc-detail">{item["detail"]}</div>'
-            f'</div>'
-            f'<div class="hc-badge" style="background:{cfg["bg"]};color:{cfg["color"]}">{cfg["label"]}</div>'
-            f'</div>'
-        )
-    return f'<div class="hc-grid">{cards}</div>'
+    html = ""
+    for idx, (src, _label) in enumerate(PLATFORM_ORDER):
+        items = items_by_src.get(src, [])
+        display = "" if idx == 0 else "display:none"
+        cards = ""
+        for item in items:
+            cfg = STATUS_CFG.get(item["status"], STATUS_CFG["needs_work"])
+            cards += (
+                f'<div class="hc-item" style="border-left:4px solid {cfg["border"]}">'
+                f'<div class="hc-dot" style="background:{cfg["color"]}">{cfg["icon"]}</div>'
+                f'<div class="hc-body">'
+                f'<div class="hc-label">{item["label"]}</div>'
+                f'<div class="hc-sublabel">{item["sublabel"]}</div>'
+                f'<div class="hc-detail">{item["detail"]}</div>'
+                f'</div>'
+                f'<div class="hc-badge" style="background:{cfg["bg"]};color:{cfg["color"]}">{cfg["label"]}</div>'
+                f'</div>'
+            )
+        html += f'<div class="hc-panel hc-grid" data-src="{src}" style="{display}">{cards}</div>'
+    return html
 
 
 # ─── Highlight brand names inside response text ──────────
@@ -1431,6 +1421,8 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
       btn.classList.toggle('active', btn.dataset.src === src));
     document.querySelectorAll('.src-panel').forEach(panel =>
       panel.style.display = panel.dataset.src === src ? '' : 'none');
+    document.querySelectorAll('.hc-panel').forEach(panel =>
+      panel.style.display = panel.dataset.src === src ? '' : 'none');
     updateChart(src);
   }}
   document.querySelectorAll('.ptab').forEach(btn =>
@@ -1442,6 +1434,8 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
   document.querySelectorAll('.ptab').forEach(btn =>
     btn.classList.toggle('active', btn.dataset.src === 'google_ai_overviews'));
   document.querySelectorAll('.src-panel').forEach(panel =>
+    panel.style.display = panel.dataset.src === 'google_ai_overviews' ? '' : 'none');
+  document.querySelectorAll('.hc-panel').forEach(panel =>
     panel.style.display = panel.dataset.src === 'google_ai_overviews' ? '' : 'none');
 
   if (chartEl && typeof ApexCharts !== 'undefined') {{
