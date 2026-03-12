@@ -1570,7 +1570,7 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
           const safeUrl = escHtml(item.url.startsWith('http') ? item.url : 'https://' + item.url);
           listHtml += '<div class="modal-citation-item">' +
             '<img src="' + faviconUrl + '" width="14" height="14" ' +
-            'style="border-radius:2px;flex-shrink:0" onerror="this.style.display=\'none\'">' +
+            'style="border-radius:2px;flex-shrink:0" onerror="this.style.display=\\'none\\'">' +
             '<a href="' + safeUrl + '" target="_blank" rel="noopener">' +
             escHtml(item.domain) + '</a></div>';
         }});
