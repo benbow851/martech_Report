@@ -177,15 +177,6 @@ def _compute_health_checklist(brand, competitors_list, mentions_by_source,
         s_overall = "needs_work"
     d_overall = f"{_fmt_num(brand_total)} total mentions — competitor avg: {_fmt_num(int(avg_comp_all))}"
 
-    # ─── AI Share of Voice (global rank, same for all platforms) ─
-    if rank <= 2:
-        s_sov = "pass"
-    elif rank <= 4:
-        s_sov = "partial"
-    else:
-        s_sov = "needs_work"
-    d_sov = f"Ranked #{rank} of {total_brd} brands tracked"
-
     result = {}
     for src, platform_label in PLATFORMS:
         # 1. Platform Visibility
@@ -201,6 +192,24 @@ def _compute_health_checklist(brand, competitors_list, mentions_by_source,
         else:
             s1 = "needs_work"
         d1 = f"{_fmt_num(brand_vis)} mentions — competitor avg: {_fmt_num(int(avg_vis))}"
+
+        # ── AI Share of Voice (platform-specific rank) ───────
+        src_rows = mentions_by_source.get(src, [])
+        sorted_src = sorted(src_rows, key=lambda r: _safe_int(r.get("total", 0)), reverse=True)
+        n_src_brands = max(len(sorted_src), 1)
+        src_rank = next(
+            (i for i, r in enumerate(sorted_src, 1) if r.get("brand", "").lower() == brand.lower()),
+            n_src_brands + 1
+        )
+        if brand_vis == 0:
+            s_sov = "needs_work"
+        elif src_rank <= 2:
+            s_sov = "pass"
+        elif src_rank <= 4:
+            s_sov = "partial"
+        else:
+            s_sov = "needs_work"
+        d_sov = f"Ranked #{src_rank} of {n_src_brands} brands on {platform_label}"
 
         # 2. Domain in AI Citations (platform-specific)
         best_domain_rank = 999
