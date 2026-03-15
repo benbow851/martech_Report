@@ -1191,7 +1191,7 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
     line-height: 1.6;
   }}
   .paywall-btn {{
-    background: linear-gradient(135deg, #44a2a5 0%, #2d7d80 100%);
+    background: linear-gradient(135deg, #5570b8 0%, #3d5296 100%);
     color: #fff;
     border: none;
     border-radius: 8px;
@@ -1274,8 +1274,8 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
   }}
   .unlock-modal-badge {{
     display: inline-block;
-    background: #edf8f8;
-    color: #44a2a5;
+    background: #eef1f8;
+    color: #4d62a7;
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 1px;
@@ -1300,7 +1300,7 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
   .unlock-modal-cta {{
     display: block;
     width: 100%;
-    background: linear-gradient(135deg, #44a2a5 0%, #2d7d80 100%);
+    background: linear-gradient(135deg, #5570b8 0%, #3d5296 100%);
     color: #fff;
     text-align: center;
     text-decoration: none;
