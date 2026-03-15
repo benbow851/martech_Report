@@ -608,7 +608,7 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
             )
             counter += 1
 
-        for row in comp_rows_deduped:
+        for comp_idx, row in enumerate(comp_rows_deduped):
             q         = row.get("question", "-")
             resp      = row.get("response") or row.get("ai_response") or row.get("answer") or ""
             resp_short = resp[:280] + ("\u2026" if len(resp) > 280 else "")
@@ -621,9 +621,10 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
             cites     = _render_citations(links_raw)
             mentions  = _render_mention_tags(resp, all_brands_for_mentions, brand_color_map)
             links_esc = _html_escape(json.dumps(links_raw if links_raw is not None else []), quote=True)
+            locked_cls = " comp-row-locked" if comp_idx >= 1 else ""
 
             rows_html += (
-                f'<tr class="prompt-row comp-row"'
+                f'<tr class="prompt-row comp-row{locked_cls}"'
                 f' data-question="{q_esc}"'
                 f' data-response="{resp_esc}"'
                 f' data-type="comp"'
@@ -1135,7 +1136,7 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
   }}
 
   /* ── Competitor Paywall ─────────────────────────────── */
-  tr.comp-row td {{
+  tr.comp-row-locked td {{
     filter: blur(5px);
     user-select: none;
     pointer-events: none;
