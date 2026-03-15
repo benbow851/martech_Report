@@ -614,7 +614,7 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
             links_esc = _html_escape(json.dumps(links_raw if links_raw is not None else []), quote=True)
 
             rows_html += (
-                f'<tr class="prompt-row"'
+                f'<tr class="prompt-row comp-row"'
                 f' data-question="{q_esc}"'
                 f' data-response="{resp_esc}"'
                 f' data-type="comp"'
@@ -691,7 +691,7 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
         rows_html = resp_html_by_src.get(src, '<tr><td colspan="7" class="empty-cell">No data available</td></tr>')
         hidden = ' style="display:none"' if i > 0 else ''
         resp_panels_html += (
-            f'<div class="src-panel" data-src="{src}"{hidden}>'
+            f'<div class="src-panel resp-panel-wrap" data-src="{src}"{hidden}>'
             f'<table class="data-table prompts-table"><thead><tr>'
             f'<th style="width:36px">#</th>'
             f'<th style="width:110px">Type</th>'
@@ -701,6 +701,15 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
             f'<th style="width:130px">Citations</th>'
             f'<th style="text-align:right;width:80px">Volume</th>'
             f'</tr></thead><tbody>{rows_html}</tbody></table>'
+            f'<div class="paywall-banner" onclick="openUnlockModal()">'
+            f'<div class="paywall-fade"></div>'
+            f'<div class="paywall-cta">'
+            f'<div class="paywall-lock">🔒</div>'
+            f'<div class="paywall-title">Unlock Competitor Intelligence</div>'
+            f'<div class="paywall-sub">ดู AI Response ของคู่แข่งแบบเต็ม พร้อม Citation &amp; Mention analysis</div>'
+            f'<button class="paywall-btn">รับ Full Report &rarr;</button>'
+            f'</div>'
+            f'</div>'
             f'</div>'
         )
 
@@ -1115,6 +1124,201 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
     .src-panel {{ display:block !important; }}
     .modal-overlay {{ display:none !important; }}
   }}
+
+  /* ── Competitor Paywall ─────────────────────────────── */
+  tr.comp-row td {{
+    filter: blur(5px);
+    user-select: none;
+    pointer-events: none;
+    opacity: 0.7;
+  }}
+  .resp-panel-wrap {{
+    position: relative;
+  }}
+  .paywall-banner {{
+    position: relative;
+    margin-top: -130px;
+    padding-top: 130px;
+    cursor: pointer;
+    z-index: 10;
+  }}
+  .paywall-fade {{
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 140px;
+    background: linear-gradient(to bottom, rgba(255,255,255,0) 0%, rgba(255,255,255,0.97) 70%, #fff 100%);
+    pointer-events: none;
+  }}
+  .paywall-cta {{
+    background: #fff;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 32px 28px 28px;
+    text-align: center;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+    transition: box-shadow 0.2s;
+  }}
+  .paywall-banner:hover .paywall-cta {{
+    box-shadow: 0 8px 32px rgba(0,0,0,0.13);
+  }}
+  .paywall-lock {{
+    font-size: 28px;
+    margin-bottom: 10px;
+  }}
+  .paywall-title {{
+    font-size: 18px;
+    font-weight: 700;
+    color: #1a202c;
+    margin-bottom: 8px;
+  }}
+  .paywall-sub {{
+    font-size: 13px;
+    color: #718096;
+    margin-bottom: 20px;
+    max-width: 420px;
+    margin-left: auto;
+    margin-right: auto;
+    line-height: 1.6;
+  }}
+  .paywall-btn {{
+    background: linear-gradient(135deg, #44a2a5 0%, #2d7d80 100%);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 12px 32px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.15s;
+    letter-spacing: 0.3px;
+  }}
+  .paywall-btn:hover {{
+    opacity: 0.88;
+    transform: translateY(-1px);
+  }}
+
+  /* ── Unlock Modal ───────────────────────────────────── */
+  .unlock-overlay {{
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.55);
+    z-index: 9000;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(3px);
+  }}
+  .unlock-overlay.active {{
+    display: flex;
+  }}
+  .unlock-modal {{
+    background: #fff;
+    border-radius: 20px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+    max-width: 560px;
+    width: 92%;
+    overflow: hidden;
+    position: relative;
+    animation: unlockSlideIn 0.3s cubic-bezier(.34,1.56,.64,1);
+  }}
+  @keyframes unlockSlideIn {{
+    from {{ opacity:0; transform:translateY(24px) scale(0.97); }}
+    to   {{ opacity:1; transform:translateY(0) scale(1); }}
+  }}
+  .unlock-modal-close {{
+    position: absolute;
+    top: 14px; right: 18px;
+    font-size: 22px;
+    color: #a0aec0;
+    cursor: pointer;
+    line-height: 1;
+    z-index: 2;
+    background: none; border: none;
+    transition: color 0.15s;
+  }}
+  .unlock-modal-close:hover {{ color: #1a202c; }}
+  .unlock-modal-body {{
+    display: flex;
+    align-items: stretch;
+    min-height: 360px;
+  }}
+  .unlock-modal-img {{
+    width: 185px;
+    flex-shrink: 0;
+    background: #0e1621;
+    overflow: hidden;
+    position: relative;
+  }}
+  .unlock-modal-img img {{
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+  }}
+  .unlock-modal-content {{
+    flex: 1;
+    padding: 36px 30px 30px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }}
+  .unlock-modal-badge {{
+    display: inline-block;
+    background: #edf8f8;
+    color: #44a2a5;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 20px;
+    margin-bottom: 14px;
+  }}
+  .unlock-modal-title {{
+    font-size: 21px;
+    font-weight: 800;
+    color: #1a202c;
+    line-height: 1.35;
+    margin-bottom: 10px;
+  }}
+  .unlock-modal-desc {{
+    font-size: 13px;
+    color: #718096;
+    line-height: 1.65;
+    margin-bottom: 24px;
+  }}
+  .unlock-modal-cta {{
+    display: block;
+    width: 100%;
+    background: linear-gradient(135deg, #44a2a5 0%, #2d7d80 100%);
+    color: #fff;
+    text-align: center;
+    text-decoration: none;
+    border-radius: 10px;
+    padding: 13px 0;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    transition: opacity 0.2s, transform 0.15s;
+    border: none;
+    cursor: pointer;
+  }}
+  .unlock-modal-cta:hover {{
+    opacity: 0.88;
+    transform: translateY(-1px);
+    color: #fff;
+    text-decoration: none;
+  }}
+  .unlock-modal-note {{
+    font-size: 11px;
+    color: #a0aec0;
+    text-align: center;
+    margin-top: 10px;
+  }}
+  @media (max-width: 520px) {{
+    .unlock-modal-img {{ display: none; }}
+    .unlock-modal-content {{ padding: 28px 22px 22px; }}
+  }}
 </style>
 </head>
 <body>
@@ -1253,6 +1457,32 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
       </span>
     </div>
     {resp_panels_html}
+  </div>
+
+  <!-- ── Unlock Modal ───────────────────────────────────── -->
+  <div class="unlock-overlay" id="unlockOverlay" onclick="closeUnlockModal(event)">
+    <div class="unlock-modal" role="dialog" aria-modal="true">
+      <button class="unlock-modal-close" onclick="document.getElementById('unlockOverlay').classList.remove('active')">&times;</button>
+      <div class="unlock-modal-body">
+        <div class="unlock-modal-img">
+          <img src="https://nerdoptimize.com/wp-content/uploads/2025/04/NERD_1-1-768x908.png"
+               alt="NerdOptimize Expert">
+        </div>
+        <div class="unlock-modal-content">
+          <div class="unlock-modal-badge">Full Report</div>
+          <div class="unlock-modal-title">รับ Full Report<br>จาก NerdOptimize</div>
+          <div class="unlock-modal-desc">
+            ปลดล็อก AI Response ของคู่แข่งแบบเต็ม พร้อม Competitive Intelligence
+            ครบทุก Platform — ให้ทีม Expert ของเราช่วยวิเคราะห์และวางกลยุทธ์ให้คุณ
+          </div>
+          <a href="https://nerdoptimize.com/contact-us/" target="_blank" rel="noopener"
+             class="unlock-modal-cta">
+            ติดต่อ Sales ตอนนี้ &rarr;
+          </a>
+          <div class="unlock-modal-note">ฟรี ไม่มีค่าใช้จ่ายในการปรึกษาเบื้องต้น</div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- ── Footer ──────────────────────────────────────────── -->
@@ -1594,6 +1824,25 @@ def generate_report_html(brand, competitors_str, market, company, data, lead_id=
   }});
 
 }})();
+
+/* ── Unlock Modal ──────────────────────────────────── */
+function openUnlockModal() {{
+  document.getElementById('unlockOverlay').classList.add('active');
+  document.body.style.overflow = 'hidden';
+}}
+function closeUnlockModal(e) {{
+  if (e.target === document.getElementById('unlockOverlay')) {{
+    document.getElementById('unlockOverlay').classList.remove('active');
+    document.body.style.overflow = '';
+  }}
+}}
+document.addEventListener('keydown', function(e) {{
+  if (e.key === 'Escape') {{
+    document.getElementById('unlockOverlay').classList.remove('active');
+    document.body.style.overflow = '';
+  }}
+}});
+
 </script>
 </body>
 </html>"""
