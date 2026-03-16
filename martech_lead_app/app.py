@@ -61,15 +61,17 @@ def init_db():
                 consent         INTEGER DEFAULT 0,
                 created_at      TEXT NOT NULL,
                 status          TEXT DEFAULT 'pending',
-                report_html     TEXT
+                report_html     TEXT,
+                report_html_full TEXT
             )
         """)
         # Migrate existing tables that lack new columns (idempotent)
         existing = {row[1] for row in conn.execute("PRAGMA table_info(leads)")}
         for col, typedef in [
-            ("customer_name", "TEXT"),
-            ("phone",         "TEXT"),
-            ("consent",       "INTEGER DEFAULT 0"),
+            ("customer_name",   "TEXT"),
+            ("phone",           "TEXT"),
+            ("consent",         "INTEGER DEFAULT 0"),
+            ("report_html_full","TEXT"),
         ]:
             if col not in existing:
                 conn.execute(f"ALTER TABLE leads ADD COLUMN {col} {typedef}")
@@ -92,23 +94,31 @@ def generate_report_async(lead_id, brand, competitors, market, email, company):
         # 1. Fetch Ahrefs Brand Radar data
         data = get_brand_radar_data(brand, competitors, market)
 
-        # 2. Generate HTML report
-        report_html = generate_report_html(
-            brand, competitors, market, company, data, lead_id
+        # 2. Generate both report versions
+        report_html      = generate_report_html(
+            brand, competitors, market, company, data, lead_id, locked=True
+        )
+        report_html_full = generate_report_html(
+            brand, competitors, market, company, data, lead_id, locked=False
         )
 
-        # 3. Save to DB
+        # 3. Save both to DB
         with get_db() as conn:
             conn.execute(
-                "UPDATE leads SET status='complete', report_html=? WHERE id=?",
-                (report_html, lead_id)
+                "UPDATE leads SET status='complete', report_html=?, report_html_full=? WHERE id=?",
+                (report_html, report_html_full, lead_id)
             )
-        update_lead_status(lead_id, "complete")
+
+        # 4. Update Sheets with both URLs
+        report_url_locked = f"{BASE_URL}/report/{lead_id}"
+        report_url_full   = f"{BASE_URL}/report/{lead_id}/full"
+        update_lead_status(lead_id, "complete",
+                           report_url_locked=report_url_locked,
+                           report_url_full=report_url_full)
         print(f"[Report] Complete for lead {lead_id}")
 
-        # 4. Send email
-        report_url = f"{BASE_URL}/report/{lead_id}"
-        send_report_email(email, brand, company, report_url)
+        # 5. Send email (locked version — user receives this)
+        send_report_email(email, brand, company, report_url_locked)
 
     except Exception as e:
         print(f"[Report] ERROR for lead {lead_id}: {e}")
@@ -226,6 +236,28 @@ def view_report(lead_id):
     else:
         # Return the stored HTML report directly
         return Response(row["report_html"], content_type="text/html; charset=utf-8")
+
+
+@app.route("/report/<lead_id>/full")
+def view_report_full(lead_id):
+    """Full (unlocked) version — for walk-by visitors who request the link."""
+    with get_db() as conn:
+        row = conn.execute(
+            "SELECT * FROM leads WHERE id=?", (lead_id,)
+        ).fetchone()
+
+    if not row:
+        return render_template("error.html", msg="ไม่พบ Report นี้"), 404
+
+    status = row["status"]
+    if status in ("pending", "processing"):
+        return render_template("loading.html", lead_id=lead_id)
+    elif status == "failed":
+        return render_template("error.html",
+                               msg="เกิดข้อผิดพลาดในการสร้าง Report กรุณาติดต่อทีมงาน")
+    else:
+        html = row["report_html_full"] or row["report_html"]
+        return Response(html, content_type="text/html; charset=utf-8")
 
 
 @app.route("/status/<lead_id>")

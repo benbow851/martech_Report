@@ -41,7 +41,8 @@ COLUMNS = [
     "Company",
     "Consent",
     "Status",
-    "Report URL",
+    "Report URL Full",
+    "Report URL Locked",
 ]
 
 SCOPES = [
@@ -126,7 +127,7 @@ def append_lead(lead_id, customer_name, email, phone, brand, competitors,
     market        : str
     company       : str  — may be empty
     consent       : bool — True if user consented to be contacted
-    base_url      : str  — used to build the report URL
+    base_url      : str  — used to build the report URLs
     """
     if not _GSPREAD_AVAILABLE:
         logger.warning("[Sheets] gspread not available — skipping append_lead.")
@@ -134,7 +135,6 @@ def append_lead(lead_id, customer_name, email, phone, brand, competitors,
 
     try:
         ws = _get_worksheet()
-        report_url = f"{base_url}/report/{lead_id}" if base_url else f"/report/{lead_id}"
         row = [
             datetime.now().strftime("%Y-%m-%d %H:%M:%S"),   # Timestamp
             lead_id,                                          # Lead ID
@@ -147,7 +147,8 @@ def append_lead(lead_id, customer_name, email, phone, brand, competitors,
             company,                                          # Company
             "Yes" if consent else "No",                       # Consent
             "pending",                                        # Status
-            report_url,                                       # Report URL
+            "",                                               # Report URL Full (filled on complete)
+            "",                                               # Report URL Locked (filled on complete)
         ]
         ws.append_row(row, value_input_option="USER_ENTERED")
         logger.info("[Sheets] Appended lead %s to sheet.", lead_id)
@@ -156,13 +157,16 @@ def append_lead(lead_id, customer_name, email, phone, brand, competitors,
         logger.error("[Sheets] append_lead failed for %s: %s", lead_id, exc)
 
 
-def update_lead_status(lead_id, status):
-    """Find the lead row by Lead ID and update its Status column.
+def update_lead_status(lead_id, status,
+                       report_url_locked="", report_url_full=""):
+    """Find the lead row by Lead ID and update Status (+ URLs when complete).
 
     Parameters
     ----------
-    lead_id : str
-    status  : str — e.g. 'processing', 'complete', 'failed'
+    lead_id           : str
+    status            : str  — 'processing', 'complete', 'failed'
+    report_url_locked : str  — URL of locked version (sent to user via email)
+    report_url_full   : str  — URL of full/unlocked version (for walk-by visitors)
     """
     if not _GSPREAD_AVAILABLE:
         return
@@ -170,22 +174,28 @@ def update_lead_status(lead_id, status):
     try:
         ws = _get_worksheet()
 
-        # Find the column index for "Lead ID" and "Status"
         header = ws.row_values(1)
         try:
-            id_col   = header.index("Lead ID") + 1    # 1-indexed
-            stat_col = header.index("Status")  + 1
-        except ValueError:
-            logger.error("[Sheets] Could not find 'Lead ID' or 'Status' column in header.")
+            id_col   = header.index("Lead ID")          + 1
+            stat_col = header.index("Status")           + 1
+            url_full_col   = header.index("Report URL Full")   + 1
+            url_locked_col = header.index("Report URL Locked") + 1
+        except ValueError as ve:
+            logger.error("[Sheets] Missing column in header: %s", ve)
             return
 
-        # Search for the lead_id in the Lead ID column
         cell = ws.find(lead_id, in_column=id_col)
         if cell is None:
             logger.warning("[Sheets] Lead ID %s not found in sheet.", lead_id)
             return
 
         ws.update_cell(cell.row, stat_col, status)
+
+        if report_url_locked:
+            ws.update_cell(cell.row, url_full_col,   report_url_locked)
+        if report_url_full:
+            ws.update_cell(cell.row, url_locked_col, report_url_full)
+
         logger.info("[Sheets] Updated lead %s → status=%s", lead_id, status)
     except Exception as exc:
         logger.error("[Sheets] update_lead_status failed for %s: %s", lead_id, exc)
