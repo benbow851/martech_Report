@@ -368,29 +368,63 @@ def get_brand_radar_data(brand, competitors, market):
     data["mentions_history"] = histories
 
     # ── Cited Domains — ครบ 3 platforms ─────────────────
+    # Fallback: ถ้า platform มี mentions=0 → retry แบบ market-only (no brand filter)
     cited_by_src = {}
     for source in DATA_SOURCES:
-        print(f"  → cited-domains [{source}]")
-        cited_by_src[source] = get_cited_domains(brand, competitors, market, data_source=source)
-    data["cited_domains"] = cited_by_src   # dict {source: [...]}
+        src_total = sum(
+            r.get("total", 0) or 0
+            for r in all_sources_data.get(source, [])
+        )
+        print(f"  → cited-domains [{source}] (mentions={src_total})")
+        result = get_cited_domains(brand, competitors, market, data_source=source)
+        if not result and src_total == 0:
+            print(f"  → cited-domains [{source}] fallback: market-only")
+            result = get_cited_domains("", "", market, data_source=source, limit=10)
+        cited_by_src[source] = result
+    data["cited_domains"] = cited_by_src
 
     # ── Cited Pages — ครบ 3 platforms ───────────────────
     cited_pages_by_src = {}
     for source in DATA_SOURCES:
-        print(f"  → cited-pages [{source}]")
-        cited_pages_by_src[source] = get_cited_pages(brand, competitors, market, data_source=source)
-    data["cited_pages"] = cited_pages_by_src   # dict {source: [...]}
+        src_total = sum(
+            r.get("total", 0) or 0
+            for r in all_sources_data.get(source, [])
+        )
+        print(f"  → cited-pages [{source}] (mentions={src_total})")
+        result = get_cited_pages(brand, competitors, market, data_source=source)
+        if not result and src_total == 0:
+            print(f"  → cited-pages [{source}] fallback: market-only")
+            result = get_cited_pages("", "", market, data_source=source, limit=10)
+        cited_pages_by_src[source] = result
+    data["cited_pages"] = cited_pages_by_src
 
-    # ── Top AI Responses — Target (10) vs Competitors (10, excluding target brand) ──
+    # ── Top AI Responses — Target (10) vs Competitors (10) ──────────────────────
     responses_target = {}
     responses_competitors = {}
     for source in DATA_SOURCES:
-        print(f"  → ai-responses target [{source}]")
-        responses_target[source] = get_ai_responses_target(brand, market, data_source=source, limit=10)
+        src_total = sum(
+            r.get("total", 0) or 0
+            for r in all_sources_data.get(source, [])
+        )
+        print(f"  → ai-responses target [{source}] (mentions={src_total})")
+        result = get_ai_responses_target(brand, market, data_source=source, limit=10)
+        if not result and src_total == 0:
+            # Fallback: market-only — แสดง top prompts ของ market บน platform นี้
+            print(f"  → ai-responses [{source}] fallback: market-only prompts")
+            result = get_ai_responses_target("", market, data_source=source, limit=10)
+        responses_target[source] = result
+
         print(f"  → ai-responses competitors [{source}] (excluding '{brand}')")
-        responses_competitors[source] = get_ai_responses_competitors(
+        comp_result = get_ai_responses_competitors(
             competitors, market, data_source=source, limit=10, exclude_brand=brand
         )
+        if not comp_result and src_total == 0:
+            print(f"  → ai-responses competitors [{source}] fallback: market-only")
+            comp_result = get_ai_responses_competitors(
+                "", market, data_source=source, limit=5, exclude_brand=""
+            )
+        responses_competitors[source] = comp_result
+
     data["ai_responses_target"] = responses_target
     data["ai_responses_competitors"] = responses_competitors
 
