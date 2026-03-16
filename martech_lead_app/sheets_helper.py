@@ -192,9 +192,9 @@ def update_lead_status(lead_id, status,
         ws.update_cell(cell.row, stat_col, status)
 
         if report_url_locked:
-            ws.update_cell(cell.row, url_full_col,   report_url_locked)
+            ws.update_cell(cell.row, url_locked_col, report_url_locked)
         if report_url_full:
-            ws.update_cell(cell.row, url_locked_col, report_url_full)
+            ws.update_cell(cell.row, url_full_col,   report_url_full)
 
         logger.info("[Sheets] Updated lead %s → status=%s", lead_id, status)
     except Exception as exc:

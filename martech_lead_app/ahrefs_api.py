@@ -228,42 +228,32 @@ def _build_ai_responses_where(market):
 
 def _build_target_where(market, brand):
     """Build where filter for target-only prompts:
-    - topic isubstring market (if set)
-    - AND (question phrase_match brand OR response phrase_match brand)
-    Ensures every returned prompt actually mentions the target brand."""
+    - (question phrase_match brand OR response phrase_match brand)
+    Note: market/topic filtering is handled by the top-level 'market' param,
+    NOT via a where clause — the API's topic names are in English so using
+    'topic isubstring market' with Thai market text returns 0 results."""
     brand_condition = {
         "or": [
             {"field": "question", "is": ["phrase_match", brand.strip()]},
             {"field": "response",  "is": ["phrase_match", brand.strip()]},
         ]
     }
-    if market and market.strip():
-        return json.dumps({
-            "and": [
-                {"field": "topic", "is": ["isubstring", market.strip()]},
-                brand_condition,
-            ]
-        })
     return json.dumps(brand_condition)
 
 
 def _build_competitors_where(market, exclude_brand):
     """Build where filter for competitor-only prompts:
-    - topic isubstring market (if set)
-    - AND brand NOT mentioned in question
+    - brand NOT mentioned in question
     - AND brand NOT mentioned in response
-    Mirrors the Ahrefs UI 'exclude target brand' filter."""
-    conditions = []
-    if market and market.strip():
-        conditions.append({"field": "topic", "is": ["isubstring", market.strip()]})
-    if exclude_brand and exclude_brand.strip():
-        b = exclude_brand.strip()
-        conditions.append({"not": {"field": "question", "is": ["phrase_match", b]}})
-        conditions.append({"not": {"field": "response",  "is": ["phrase_match", b]}})
-    if not conditions:
+    Note: market/topic filtering is handled by the top-level 'market' param.
+    Topic isubstring with Thai market text would return 0 results."""
+    if not exclude_brand or not exclude_brand.strip():
         return None
-    if len(conditions) == 1:
-        return json.dumps(conditions[0])
+    b = exclude_brand.strip()
+    conditions = [
+        {"not": {"field": "question", "is": ["phrase_match", b]}},
+        {"not": {"field": "response",  "is": ["phrase_match", b]}},
+    ]
     return json.dumps({"and": conditions})
 
 
