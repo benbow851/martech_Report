@@ -41,6 +41,7 @@ def _fmt_num(n):
     return str(n)
 
 
+
 # ─── Build platform comparison table ──────────────────────
 def _build_platform_table(brand, competitors_list, mentions_by_source, brand_totals_all):
     all_brands = [brand] + competitors_list

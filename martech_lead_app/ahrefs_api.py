@@ -3,6 +3,7 @@
 # ============================================================
 
 import json
+import re
 import requests
 from datetime import datetime, timedelta, timezone
 from config import (
@@ -11,6 +12,14 @@ from config import (
 )
 
 AHREFS_BASE = "https://api.ahrefs.com/v3"
+
+
+# ──────────────────────────────────────────────────────────
+# Thai text detection — ใช้สำหรับ AI Responses isubstring filter
+# ──────────────────────────────────────────────────────────
+def _is_thai(text):
+    """ตรวจว่า text มีตัวอักษรภาษาไทยหรือไม่"""
+    return bool(re.search(r'[\u0E00-\u0E7F]', text or ""))
 
 
 def _headers():
@@ -226,34 +235,54 @@ def _build_ai_responses_where(market):
     return None
 
 
-def _build_target_where(market, brand):
+def _build_market_text_condition(market_text):
+    """สร้าง condition สำหรับ filter ด้วย market text โดยตรงใน question/response
+    ใช้เมื่อ Ahrefs market parameter (topic filter) ไม่มีข้อมูลสำหรับ market นั้น
+    เช่น Thai market term ที่ Ahrefs ไม่มี topic taxonomy รองรับ"""
+    if not market_text or not market_text.strip():
+        return None
+    return {
+        "or": [
+            {"field": "question", "is": ["isubstring", market_text.strip()]},
+            {"field": "response",  "is": ["isubstring", market_text.strip()]},
+        ]
+    }
+
+
+def _build_target_where(market, brand, market_text=None):
     """Build where filter for target-only prompts:
     - (question phrase_match brand OR response phrase_match brand)
-    Note: market/topic filtering is handled by the top-level 'market' param,
-    NOT via a where clause — the API's topic names are in English so using
-    'topic isubstring market' with Thai market text returns 0 results."""
+    - ถ้ามี market_text (Thai market fallback): AND (question/response isubstring market_text)
+    """
     brand_condition = {
         "or": [
             {"field": "question", "is": ["phrase_match", brand.strip()]},
             {"field": "response",  "is": ["phrase_match", brand.strip()]},
         ]
     }
+    market_cond = _build_market_text_condition(market_text)
+    if market_cond:
+        return json.dumps({"and": [brand_condition, market_cond]})
     return json.dumps(brand_condition)
 
 
-def _build_competitors_where(market, exclude_brand):
+def _build_competitors_where(market, exclude_brand, market_text=None):
     """Build where filter for competitor-only prompts:
-    - brand NOT mentioned in question
-    - AND brand NOT mentioned in response
-    Note: market/topic filtering is handled by the top-level 'market' param.
-    Topic isubstring with Thai market text would return 0 results."""
-    if not exclude_brand or not exclude_brand.strip():
+    - brand NOT mentioned in question AND NOT in response
+    - ถ้ามี market_text (Thai market fallback): AND (question/response isubstring market_text)
+    """
+    conditions = []
+    if exclude_brand and exclude_brand.strip():
+        b = exclude_brand.strip()
+        conditions += [
+            {"not": {"field": "question", "is": ["phrase_match", b]}},
+            {"not": {"field": "response",  "is": ["phrase_match", b]}},
+        ]
+    market_cond = _build_market_text_condition(market_text)
+    if market_cond:
+        conditions.append(market_cond)
+    if not conditions:
         return None
-    b = exclude_brand.strip()
-    conditions = [
-        {"not": {"field": "question", "is": ["phrase_match", b]}},
-        {"not": {"field": "response",  "is": ["phrase_match", b]}},
-    ]
     return json.dumps({"and": conditions})
 
 
@@ -271,9 +300,11 @@ def _parse_ai_responses(result, label=""):
     return []
 
 
-def get_ai_responses_target(brand, market, data_source="google_ai_overviews", limit=10):
-    """Prompts where target brand IS mentioned (question OR response phrase_match brand),
-    filtered by topic isubstring market. Mirrors Ahrefs UI 'brand-only' filter."""
+def get_ai_responses_target(brand, market, data_source="google_ai_overviews", limit=10,
+                             market_text=None):
+    """Prompts where target brand IS mentioned (question OR response phrase_match brand).
+    market_text: Thai market term สำหรับ isubstring filter โดยตรงใน response text
+                 ใช้เมื่อ Ahrefs market topic filter ไม่ให้ผลลัพธ์ (market fallback mode)"""
     params = {
         "brand":       brand,
         "competitors": "",
@@ -285,7 +316,7 @@ def get_ai_responses_target(brand, market, data_source="google_ai_overviews", li
         "order_by":    "volume",
     }
     if brand and brand.strip():
-        params["where"] = _build_target_where(market, brand)
+        params["where"] = _build_target_where(market, brand, market_text=market_text)
     elif market and market.strip():
         params["where"] = _build_ai_responses_where(market)
     return _parse_ai_responses(
@@ -298,10 +329,9 @@ def get_ai_responses_target(brand, market, data_source="google_ai_overviews", li
 # 5c. AI Responses — Competitors only (Top 5 prompts where competitors are mentioned)
 # ──────────────────────────────────────────────────────────
 def get_ai_responses_competitors(competitors, market, data_source="google_ai_overviews",
-                                  limit=10, exclude_brand=""):
+                                  limit=10, exclude_brand="", market_text=None):
     """Prompts where competitor brands are mentioned, with target brand excluded.
-    Uses API-level where filter to exclude prompts where target brand appears
-    in question or response — mirrors the Ahrefs UI 'exclude target' filter."""
+    market_text: Thai market term สำหรับ isubstring filter โดยตรงใน response text"""
     if not competitors or not competitors.strip():
         return []
     params = {
@@ -314,7 +344,7 @@ def get_ai_responses_competitors(competitors, market, data_source="google_ai_ove
         "limit":       limit,
         "order_by":    "volume",
     }
-    where = _build_competitors_where(market, exclude_brand)
+    where = _build_competitors_where(market, exclude_brand, market_text=market_text)
     if where:
         params["where"] = where
     return _parse_ai_responses(
@@ -329,11 +359,17 @@ def get_ai_responses_competitors(competitors, market, data_source="google_ai_ove
 def get_brand_radar_data(brand, competitors, market):
     """
     ดึงข้อมูล Brand Radar ทั้งหมด คืนค่า dict สำหรับใช้ generate report
+
+    หลักการ:
+    - ส่ง market ตรงๆ ให้ Ahrefs ไม่มีการแปลหรือ fallback
+    - ถ้า Ahrefs ไม่มีข้อมูลสำหรับ market นั้น → แสดง 0 / ไม่มีข้อมูล (ตามความเป็นจริง)
+    - AI Responses: ถ้า market เป็นภาษาไทย → ใช้ isubstring ค้นหาตรงๆ ใน text
+      (ไม่ใช่การแปล — เป็นการ search text ภาษาไทยโดยตรงใน question/response)
     """
     print(f"[Ahrefs] Fetching data for brand='{brand}' market='{market}'")
     data = {}
 
-    # ── Mentions per platform ──────────────────────────────
+    # ── Mentions per platform (ใช้ market ตรงๆ ไม่แปล) ───
     all_sources_data = {}
     for source in DATA_SOURCES:
         print(f"  → mentions-overview [{source}]")
@@ -343,7 +379,6 @@ def get_brand_radar_data(brand, competitors, market):
     data["mentions_by_source"] = all_sources_data
 
     # ── Compute "All Platforms" as sum across sources ─────
-    # Aggregate brand totals across all sources
     brand_totals = {}
     for source, rows in all_sources_data.items():
         for row in rows:
@@ -352,13 +387,13 @@ def get_brand_radar_data(brand, competitors, market):
             brand_totals[b] = brand_totals.get(b, 0) + t
     data["brand_totals_all"] = brand_totals
 
-    # ── SOV (Share of Voice) — AI Overviews ─────────────
+    # ── SOV (Share of Voice) ──────────────────────────────
     print("  → sov-overview")
     data["sov"] = get_sov_overview(brand, competitors, market)
 
-    # ── Mentions History — ครบ 3 platforms, ทุก brand (Client + Competitors) ──────
+    # ── Mentions History — ครบ 3 platforms ───────────────
     all_brands = [brand] + [c.strip() for c in competitors.split(",") if c.strip()]
-    histories = {}  # {source: {brand_name: [{"date":..., "mentions":...}, ...]}}
+    histories = {}
     for source in DATA_SOURCES:
         histories[source] = {}
         for b in all_brands:
@@ -367,63 +402,40 @@ def get_brand_radar_data(brand, competitors, market):
             histories[source][b] = rows
     data["mentions_history"] = histories
 
-    # ── Cited Domains — ครบ 3 platforms ─────────────────
-    # Fallback: ถ้า platform มี mentions=0 → retry แบบ market-only (no brand filter)
+    # ── Cited Domains — ครบ 3 platforms ──────────────────
     cited_by_src = {}
     for source in DATA_SOURCES:
-        src_total = sum(
-            r.get("total", 0) or 0
-            for r in all_sources_data.get(source, [])
-        )
-        print(f"  → cited-domains [{source}] (mentions={src_total})")
-        result = get_cited_domains(brand, competitors, market, data_source=source)
-        if not result and src_total == 0:
-            print(f"  → cited-domains [{source}] fallback: market-only")
-            result = get_cited_domains("", "", market, data_source=source, limit=10)
-        cited_by_src[source] = result
+        print(f"  → cited-domains [{source}]")
+        cited_by_src[source] = get_cited_domains(brand, competitors, market, data_source=source)
     data["cited_domains"] = cited_by_src
 
-    # ── Cited Pages — ครบ 3 platforms ───────────────────
+    # ── Cited Pages — ครบ 3 platforms ────────────────────
     cited_pages_by_src = {}
     for source in DATA_SOURCES:
-        src_total = sum(
-            r.get("total", 0) or 0
-            for r in all_sources_data.get(source, [])
-        )
-        print(f"  → cited-pages [{source}] (mentions={src_total})")
-        result = get_cited_pages(brand, competitors, market, data_source=source)
-        if not result and src_total == 0:
-            print(f"  → cited-pages [{source}] fallback: market-only")
-            result = get_cited_pages("", "", market, data_source=source, limit=10)
-        cited_pages_by_src[source] = result
+        print(f"  → cited-pages [{source}]")
+        cited_pages_by_src[source] = get_cited_pages(brand, competitors, market, data_source=source)
     data["cited_pages"] = cited_pages_by_src
 
-    # ── Top AI Responses — Target (10) vs Competitors (10) ──────────────────────
+    # ── Top AI Responses — Target vs Competitors ──────────
+    # ถ้า market เป็นภาษาไทย → ใช้ isubstring ค้นหาโดยตรงใน question/response text
+    # แทนที่จะพึ่ง Ahrefs topic taxonomy (ซึ่งเป็นภาษาอังกฤษ)
+    # นี่ไม่ใช่การแปล — เป็นการ search Thai text ตรงๆ
+    ai_market_text = market if _is_thai(market) else None
+
     responses_target = {}
     responses_competitors = {}
     for source in DATA_SOURCES:
-        src_total = sum(
-            r.get("total", 0) or 0
-            for r in all_sources_data.get(source, [])
+        print(f"  → ai-responses target [{source}]")
+        responses_target[source] = get_ai_responses_target(
+            brand, market, data_source=source, limit=10,
+            market_text=ai_market_text
         )
-        print(f"  → ai-responses target [{source}] (mentions={src_total})")
-        result = get_ai_responses_target(brand, market, data_source=source, limit=10)
-        if not result and src_total == 0:
-            # Fallback: market-only — แสดง top prompts ของ market บน platform นี้
-            print(f"  → ai-responses [{source}] fallback: market-only prompts")
-            result = get_ai_responses_target("", market, data_source=source, limit=10)
-        responses_target[source] = result
 
         print(f"  → ai-responses competitors [{source}] (excluding '{brand}')")
-        comp_result = get_ai_responses_competitors(
-            competitors, market, data_source=source, limit=10, exclude_brand=brand
+        responses_competitors[source] = get_ai_responses_competitors(
+            competitors, market, data_source=source, limit=10,
+            exclude_brand=brand, market_text=ai_market_text
         )
-        if not comp_result and src_total == 0:
-            print(f"  → ai-responses competitors [{source}] fallback: market-only")
-            comp_result = get_ai_responses_competitors(
-                "", market, data_source=source, limit=5, exclude_brand=""
-            )
-        responses_competitors[source] = comp_result
 
     data["ai_responses_target"] = responses_target
     data["ai_responses_competitors"] = responses_competitors

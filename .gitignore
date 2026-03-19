@@ -3,9 +3,9 @@
 # ============================================================
 
 # Secrets & Config
-# config.py is now committed (reads from env vars) — do NOT ignore
 *.env
 .env
+!.env.example
 
 # Database
 *.db
@@ -22,6 +22,7 @@ build/
 dist/
 *.egg-info/
 .eggs/
+martech_lead_app/=*
 
 # Virtual Environments
 venv/
@@ -39,13 +40,23 @@ ENV/
 .idea/
 *.swp
 *.swo
+*.tmp.*
 
 # Logs
 *.log
 logs/
 
-# Exports (generated files)
+# Exports & generated reports
 exported_reports/
+AI_Visibility_Report_*.html
+preview_checklist.html
+test_report.html
 
 # Vercel
 .vercel/
+
+# Google Service Account credentials
+*.json
+!package.json
+!package-lock.json
+!vercel.json

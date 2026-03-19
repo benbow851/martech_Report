@@ -67,6 +67,14 @@ def _get_client():
             "Point it to your service-account JSON file."
         )
 
+    # Resolve relative paths from this module's directory so the app works
+    # regardless of what the current working directory is when it's started.
+    if not os.path.isabs(creds_path):
+        module_dir = os.path.dirname(os.path.abspath(__file__))
+        candidate = os.path.join(module_dir, creds_path)
+        if os.path.isfile(candidate):
+            creds_path = candidate
+
     if os.path.isfile(creds_path):
         creds = Credentials.from_service_account_file(creds_path, scopes=SCOPES)
     else:

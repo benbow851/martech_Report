@@ -25,7 +25,7 @@ BASE_URL = "http://localhost:5001"
 #   3. ค้นหา "App passwords" > สร้าง App password สำหรับ Mail
 #   4. คัดลอก Password 16 หลักมาใส่ด้านล่าง
 
-GMAIL_USER = "your-email@gmail.com"          # อีเมลที่ใช้ส่ง
+GMAIL_USER = "expert@nerdoptimize.com"       # อีเมลที่ใช้ส่ง
 GMAIL_APP_PASSWORD = "xxxx xxxx xxxx xxxx"   # App Password 16 หลัก
 
 # ============================================================
